@@ -1,0 +1,2821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RuinEdge | Quant Terminal</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg: #090d12;
+            --bg-light: #121820;
+            --bg-lighter: #1c2430;
+            --accent: #00e5ff;
+            --green: #00ff9d;
+            --red: #ff6b6b;
+            --purple: #7b68ee;
+            --amber: #ffb74d;
+            --text-main: #e0e6ed;
+            --text-muted: #8b9bb4;
+            --border: #2a3441;
+            --font-main: 'DM Sans', sans-serif;
+            --font-mono: 'Space Mono', monospace;
+            --sidebar-width: 260px;
+            --topbar-height: 60px;
+            --transition: 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            font-family: var(--font-main);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            font-size: 14px;
+        }
+
+        /* Typography */
+        h1, h2, h3, h4 { font-weight: 700; }
+        .mono { font-family: var(--font-mono); }
+        .text-accent { color: var(--accent); }
+        .text-green { color: var(--green); }
+        .text-red { color: var(--red); }
+        .text-muted { color: var(--text-muted); }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        /* Layout */
+        #sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--bg-light);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            z-index: 100;
+            transition: var(--transition);
+        }
+
+        .brand {
+            height: var(--topbar-height);
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            font-family: var(--font-mono);
+            font-size: 1.2rem;
+            font-weight: bold;
+            letter-spacing: 1px;
+            border-bottom: 1px solid var(--border);
+            color: var(--accent);
+        }
+        
+        .brand span { color: var(--text-main); }
+
+        .nav-section {
+            padding: 15px 0;
+            border-bottom: 1px solid var(--bg-lighter);
+        }
+
+        .nav-title {
+            padding: 0 20px 10px;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            padding: 10px 20px;
+            color: var(--text-main);
+            text-decoration: none;
+            cursor: pointer;
+            transition: var(--transition);
+            opacity: 0.8;
+            position: relative;
+        }
+
+        .nav-link:hover {
+            opacity: 1;
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .nav-link.active {
+            opacity: 1;
+            background: rgba(0, 229, 255, 0.05);
+            color: var(--accent);
+            border-right: 3px solid var(--accent);
+        }
+
+        .nav-link[data-shortcut]::after {
+            content: attr(data-shortcut);
+            margin-left: auto;
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            background: var(--bg-lighter);
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: var(--text-muted);
+            opacity: 0.5;
+        }
+
+        .status-chip {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            margin-right: 12px;
+            background: var(--text-muted);
+        }
+        
+        .status-ready { background: var(--green); box-shadow: 0 0 8px var(--green); }
+        .status-warn { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+
+        #main-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 0%, rgba(0,229,255,0.03) 0%, transparent 70%);
+        }
+
+        #topbar {
+            height: var(--topbar-height);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 24px;
+            background: var(--bg-light);
+            justify-content: space-between;
+        }
+
+        .topbar-left, .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        #active-tool-name {
+            font-family: var(--font-mono);
+            font-size: 1.1rem;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .timestamp {
+            font-family: var(--font-mono);
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .sparkline-container {
+            width: 120px;
+            height: 30px;
+            border-left: 1px solid var(--border);
+            padding-left: 16px;
+        }
+
+        #content {
+            flex: 1;
+            overflow-y: auto;
+            position: relative;
+            padding: 24px;
+        }
+
+        .tool-section {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .tool-section.active {
+            display: block;
+            opacity: 1;
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Generic UI Elements */
+        .grid {
+            display: grid;
+            gap: 20px;
+        }
+        .grid-2 { grid-template-columns: repeat(2, 1fr); }
+        .grid-3 { grid-template-columns: repeat(3, 1fr); }
+        
+        .panel {
+            background: var(--bg-light);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .panel-header {
+            font-family: var(--font-mono);
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 0.8rem;
+            margin-bottom: 16px;
+            border-bottom: 1px solid var(--bg-lighter);
+            padding-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* Forms & Inputs */
+        .form-group {
+            margin-bottom: 16px;
+        }
+        
+        .form-group label {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .input-tooltip {
+            margin-left: 6px;
+            cursor: help;
+            color: var(--accent);
+            font-size: 12px;
+            background: rgba(0,229,255,0.1);
+            border-radius: 50%;
+            width: 16px;
+            height: 16px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        input[type="number"], 
+        input[type="text"], 
+        select {
+            width: 100%;
+            background: var(--bg-lighter);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            transition: var(--transition);
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(0,229,255,0.1);
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--accent);
+            margin-top: 8px;
+        }
+
+        .slider-val {
+            margin-left: auto;
+            font-family: var(--font-mono);
+            color: var(--text-main);
+        }
+
+        button {
+            background: var(--bg-lighter);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: var(--font-mono);
+            transition: var(--transition);
+        }
+
+        button:hover {
+            background: var(--border);
+            color: #fff;
+        }
+        
+        button.primary {
+            background: rgba(0,229,255,0.1);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+        
+        button.primary:hover {
+            background: var(--accent);
+            color: var(--bg);
+            box-shadow: 0 0 15px rgba(0,229,255,0.4);
+        }
+
+        /* Tooltips implementation (pure CSS approach) */
+        [data-tooltip] {
+            position: relative;
+        }
+        
+        [data-tooltip]:hover::before {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%) translateY(-5px);
+            background: var(--bg-lighter);
+            border: 1px solid var(--border);
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            white-space: nowrap;
+            z-index: 1000;
+            color: var(--text-main);
+            font-family: var(--font-main);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            pointer-events: none;
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            body { flex-direction: column; }
+            #sidebar {
+                width: 100%;
+                height: 60px;
+                flex-direction: row;
+                order: 2; /* Move to bottom */
+                border-right: none;
+                border-top: 1px solid var(--border);
+                overflow-x: auto;
+            }
+            .brand, .nav-title { display: none; }
+            .nav-section { display: flex; padding: 0; border: none; }
+            .nav-link { padding: 0 15px; justify-content: center; white-space: nowrap; height: 60px; }
+            .nav-link[data-shortcut]::after { display: none; }
+            #main-wrapper { order: 1; height: calc(100vh - 60px); }
+            .grid-2, .grid-3 { grid-template-columns: 1fr; }
+            .sparkline-container { display: none; }
+        }
+
+    </style>
+</head>
+<body>
+    <nav id="sidebar">
+        <div class="brand">Ruin<span>Edge</span></div>
+        
+        <div class="nav-section">
+            <div class="nav-title">Simulate</div>
+            <a class="nav-link active" data-target="monte-carlo" data-shortcut="1">
+                <div class="status-chip status-ready"></div> Monte Carlo
+            </a>
+            <a class="nav-link" data-target="backtester" data-shortcut="2">
+                <div class="status-chip status-ready"></div> Backtester
+            </a>
+        </div>
+        
+        <div class="nav-section">
+            <div class="nav-title">Analyze</div>
+            <a class="nav-link" data-target="kelly" data-shortcut="3">
+                <div class="status-chip status-ready"></div> Kelly Criterion
+            </a>
+            <a class="nav-link" data-target="position" data-shortcut="4">
+                <div class="status-chip status-ready"></div> Position Sizing
+            </a>
+            <a class="nav-link" data-target="risk-reward" data-shortcut="5">
+                <div class="status-chip status-ready"></div> Risk/Reward
+            </a>
+            <a class="nav-link" data-target="correlation" data-shortcut="6">
+                <div class="status-chip status-ready"></div> Correlation Matrix
+            </a>
+        </div>
+        
+        <div class="nav-section">
+            <div class="nav-title">Learn</div>
+            <a class="nav-link" data-target="probability" data-shortcut="7">
+                <div class="status-chip status-ready"></div> Probability Trainer
+            </a>
+            <a class="nav-link" data-target="psychology" data-shortcut="8">
+                <div class="status-chip status-ready"></div> Psychology Score
+            </a>
+        </div>
+
+        <div class="nav-section">
+            <div class="nav-title">Plan</div>
+            <a class="nav-link" data-target="journal" data-shortcut="9">
+                <div class="status-chip status-ready"></div> Trade Journal
+            </a>
+            <a class="nav-link" data-target="portfolio" data-shortcut="0">
+                <div class="status-chip status-ready"></div> Portfolio Tracker
+            </a>
+        </div>
+    </nav>
+
+    <div id="main-wrapper">
+        <header id="topbar">
+            <div class="topbar-left">
+                <div id="active-tool-name">Monte Carlo Simulator</div>
+            </div>
+            <div class="topbar-right">
+                <div class="timestamp" id="live-time">00:00:00</div>
+                <div class="sparkline-container">
+                    <canvas id="top-sparkline"></canvas>
+                </div>
+            </div>
+        </header>
+
+        <main id="content">
+            <!-- Tool 1: Monte Carlo -->
+            <section id="tool-monte-carlo" class="tool-section active">
+                <div class="grid grid-3">
+                    <div class="panel" style="max-height: calc(100vh - 120px); overflow-y: auto;">
+                        <div class="panel-header">Monte Carlo Setup</div>
+                        <div class="form-group">
+                            <label>Starting Capital ($)</label>
+                            <input type="number" id="mc-capital" value="10000">
+                        </div>
+                        <div class="form-group">
+                            <label>Risk Per Trade (%) <span class="input-tooltip" data-tooltip="Percentage of starting capital risked per trade">ⓘ</span> <span class="slider-val" id="mc-risk-val">2.0%</span></label>
+                            <input type="range" id="mc-risk" min="0.5" max="20" step="0.5" value="2" data-format="percent">
+                        </div>
+                        <div class="form-group">
+                            <label>Win Rate (%) <span class="input-tooltip" data-tooltip="Percentage of trades that hit take profit">ⓘ</span> <span class="slider-val" id="mc-win-val">55%</span></label>
+                            <input type="range" id="mc-win" min="10" max="90" step="1" value="55" data-format="percent">
+                        </div>
+                        <div class="form-group">
+                            <label>Reward:Risk Ratio <span class="slider-val" id="mc-rr-val">2.0</span></label>
+                            <input type="range" id="mc-rr" min="0.5" max="5.0" step="0.1" value="2.0">
+                        </div>
+                        <div class="form-group">
+                            <label>Trades per Sim <span class="slider-val" id="mc-trades-val">200</span></label>
+                            <input type="range" id="mc-trades" min="50" max="1000" step="10" value="200">
+                        </div>
+                        <div class="form-group">
+                            <label>Simulations <span class="slider-val" id="mc-sims-val">1000</span></label>
+                            <input type="range" id="mc-sims" min="100" max="5000" step="100" value="1000">
+                        </div>
+                        <div class="form-group">
+                            <label>Ruin Threshold (%) <span class="input-tooltip" data-tooltip="Max drawdown allowed before 'ruin'">ⓘ</span> <span class="slider-val" id="mc-ruin-val">50%</span></label>
+                            <input type="range" id="mc-ruin" min="10" max="80" step="5" value="50" data-format="percent">
+                        </div>
+                        <div class="form-group">
+                            <label>Commission ($) per trade</label>
+                            <input type="number" id="mc-comm" value="0.00" step="0.5">
+                        </div>
+                        <button class="primary" id="mc-run-btn" style="width:100%; margin-top:10px;">Run Simulation</button>
+                    </div>
+                    <div class="panel" style="grid-column: span 2; display: flex; flex-direction: column;">
+                        <div class="panel-header" style="align-items: center;">
+                            <div>Simulation Results</div>
+                            <div style="font-size: 0.85rem; display: flex; gap: 12px;">
+                                <span>Ruin Risk: <span id="mc-stat-ruin" class="text-red">--%</span></span>
+                                <span style="color:var(--text-muted)">|</span>
+                                <span>Median Eq: <span id="mc-stat-med">--</span></span>
+                                <span style="color:var(--text-muted)">|</span>
+                                <span>Mean Eq: <span id="mc-stat-mean">--</span></span>
+                                <span style="color:var(--text-muted)">|</span>
+                                <span>Avg Max DD: <span id="mc-stat-dd" class="text-amber">--%</span></span>
+                            </div>
+                        </div>
+                        <div style="flex: 1; min-height: 280px; position: relative;">
+                            <canvas id="mc-chart"></canvas>
+                        </div>
+                        
+                        <div class="grid grid-2" style="margin-top: 20px;">
+                            <div style="height: 180px; position:relative;">
+                               <canvas id="mc-hist"></canvas>
+                            </div>
+                            <div style="height: 180px; position:relative; overflow-y:auto; border: 1px solid var(--border); border-radius:4px; font-size: 11px; background: rgba(0,0,0,0.2);">
+                                <table style="width:100%; text-align:right; border-collapse:collapse; font-family:var(--font-mono);">
+                                   <thead style="position:sticky; top:0; background:var(--bg-lighter); color:var(--text-muted);">
+                                     <tr>
+                                        <th style="padding:6px; text-align:center;">#</th>
+                                        <th style="padding:6px; text-align:center;">P&L</th>
+                                        <th style="padding:6px">Equity</th>
+                                        <th style="padding:6px">Drawdown</th>
+                                     </tr>
+                                   </thead>
+                                   <tbody id="mc-sample-log">
+                                     <!-- sample rows -->
+                                   </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tool 2: Strategy Backtester -->
+            <section id="tool-backtester" class="tool-section">
+                <div class="grid grid-3">
+                    <div class="panel" style="max-height: calc(100vh - 120px); overflow-y: auto;">
+                        <div class="panel-header">Backtest Setup</div>
+                        
+                        <div class="form-group">
+                            <label>Asset</label>
+                            <select id="bt-asset">
+                                <option value="0">Synthetic Asset A (High Volatility)</option>
+                                <option value="1">Synthetic Asset B (Low Volatility)</option>
+                                <option value="2">Synthetic Asset C (Trending Up)</option>
+                                <option value="3">Synthetic Asset D (Trending Down)</option>
+                                <option value="4">Synthetic Asset E (Choppy)</option>
+                                <option value="5">Synthetic Asset F (Mean Reverting)</option>
+                                <option value="6">Synthetic Asset G (Momentum)</option>
+                                <option value="7">Synthetic Asset H (Quiet)</option>
+                                <option value="8">Synthetic Asset I (Erratic)</option>
+                                <option value="9">Synthetic Asset J (Neutral)</option>
+                            </select>
+                        </div>
+
+                        <div style="margin-top:20px; border-bottom:1px solid var(--border); padding-bottom:8px; font-weight:bold; color:var(--text-muted); font-size:12px; text-transform:uppercase;">Entry Rules (AND logic)</div>
+                        
+                        <div class="form-group" style="margin-top:10px;">
+                            <label>Condition 1</label>
+                            <select id="bt-entry-1">
+                                <option value="none">Always Enter</option>
+                                <option value="ma_cross_up">Price > 50 SMA</option>
+                                <option value="ma_cross_down">Price < 50 SMA</option>
+                                <option value="rsi_cross_up">RSI(14) > 50</option>
+                                <option value="rsi_cross_down">RSI(14) < 50</option>
+                                <option value="new_high">20-Day High</option>
+                                <option value="new_low">20-Day Low</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Condition 2</label>
+                            <select id="bt-entry-2">
+                                <option value="none">None</option>
+                                <option value="ma_cross_up">Price > 50 SMA</option>
+                                <option value="ma_cross_down">Price < 50 SMA</option>
+                                <option value="rsi_cross_up">RSI(14) > 50</option>
+                                <option value="rsi_cross_down">RSI(14) < 50</option>
+                                <option value="new_high">20-Day High</option>
+                                <option value="new_low">20-Day Low</option>
+                            </select>
+                        </div>
+
+                        <div style="margin-top:20px; border-bottom:1px solid var(--border); padding-bottom:8px; font-weight:bold; color:var(--text-muted); font-size:12px; text-transform:uppercase;">Exit Rules</div>
+                        
+                        <div class="grid grid-2" style="gap:10px; margin-top:10px;">
+                            <div class="form-group">
+                                <label>Take Profit % (0=None)</label>
+                                <input type="number" id="bt-tp" value="5.0" step="0.5">
+                            </div>
+                            <div class="form-group">
+                                <label>Stop Loss % (0=None)</label>
+                                <input type="number" id="bt-sl" value="2.0" step="0.5">
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Trailing Stop % (0=None)</label>
+                            <input type="number" id="bt-trail" value="0.0" step="0.5">
+                        </div>
+                        
+                        <button class="primary" id="bt-run-btn" style="width:100%; margin-top:10px;">Run Backtest</button>
+                    </div>
+
+                    <div class="panel" style="grid-column: span 2; display: flex; flex-direction: column;">
+                        <div class="panel-header" style="align-items: center;">
+                            <div>Performance</div>
+                            <div style="font-size: 0.85rem; display: flex; gap: 12px; flex-wrap:wrap;">
+                                <span>Total Ret: <span id="bt-stat-ret" class="text-accent">--%</span></span>
+                                <span style="color:var(--text-muted)">|</span>
+                                <span>WinRate: <span id="bt-stat-win" class="text-green">--%</span></span>
+                                <span style="color:var(--text-muted)">|</span>
+                                <span>Trades: <span id="bt-stat-trades">--</span></span>
+                                <span style="color:var(--text-muted)">|</span>
+                                <span>Max DD: <span id="bt-stat-dd" class="text-red">--%</span></span>
+                                <span style="color:var(--text-muted)">|</span>
+                                <span>PF: <span id="bt-stat-pf">--</span></span>
+                            </div>
+                        </div>
+                        <div style="height: 250px; position:relative;">
+                            <canvas id="bt-chart"></canvas>
+                        </div>
+                        <div style="height: 100px; position:relative; margin-top:10px;">
+                            <canvas id="bt-dd-chart"></canvas>
+                        </div>
+                        
+                        <div style="margin-top: 20px; flex:1; min-height:120px; overflow-y:auto; border: 1px solid var(--border); border-radius:4px; font-size: 11px; background: rgba(0,0,0,0.2);">
+                            <table style="width:100%; text-align:right; border-collapse:collapse; font-family:var(--font-mono);">
+                               <thead style="position:sticky; top:0; background:var(--bg-lighter); color:var(--text-muted);">
+                                 <tr>
+                                    <th style="padding:6px; text-align:center;">Entry Day</th>
+                                    <th style="padding:6px; text-align:center;">Exit Day</th>
+                                    <th style="padding:6px; text-align:center;">Type</th>
+                                    <th style="padding:6px">P&L %</th>
+                                    <th style="padding:6px">Peak Eq %</th>
+                                 </tr>
+                               </thead>
+                               <tbody id="bt-trade-log"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tool 3: Kelly Criterion -->
+            <section id="tool-kelly" class="tool-section">
+                <div class="grid grid-3">
+                    <div class="panel">
+                        <div class="panel-header">Kelly Setup</div>
+                        <div class="form-group">
+                            <label>Win Rate (%) <span class="slider-val" id="kelly-win-val">55%</span></label>
+                            <input type="range" id="kelly-win" min="1" max="99" step="1" value="55" data-format="percent" oninput="runKelly()">
+                        </div>
+                        <div class="form-group">
+                            <label>Average Win ($)</label>
+                            <input type="number" id="kelly-aw" value="200" oninput="runKelly()">
+                        </div>
+                        <div class="form-group">
+                            <label>Average Loss ($)</label>
+                            <input type="number" id="kelly-al" value="100" oninput="runKelly()">
+                        </div>
+                        <div class="form-group">
+                            <label>Account Size ($)</label>
+                            <input type="number" id="kelly-acc" value="10000" oninput="runKelly()">
+                        </div>
+                        <div class="form-group">
+                            <label>Concurrent Positions <span class="input-tooltip" data-tooltip="Divides Kelly sizing by this number">ⓘ</span></label>
+                            <input type="number" id="kelly-conc" value="1" min="1" max="20" oninput="runKelly()">
+                        </div>
+                        <div class="form-group">
+                            <label>Your Current Risk (%) <span class="input-tooltip" data-tooltip="To compare against Kelly thresholds">ⓘ</span></label>
+                            <input type="number" id="kelly-risk" value="2.0" step="0.5" oninput="runKelly()">
+                        </div>
+                    </div>
+                    
+                    <div class="panel" style="grid-column: span 2;">
+                        <div class="panel-header">Kelly Outputs</div>
+                        <div id="kelly-edge-warn" style="display:none; padding:12px; background:rgba(255,107,107,0.1); border:1px solid var(--red); color:var(--red); margin-bottom:15px; border-radius:4px; font-weight:bold;">
+                            ⚠ Your strategy has no quantifiable edge. Kelly suggests 0% risk.
+                        </div>
+                        
+                        <div class="grid grid-3" style="margin-bottom:20px;">
+                            <div style="background:var(--bg-lighter); padding:15px; border-radius:4px; border:1px solid var(--border); text-align:center;">
+                                <div style="color:var(--text-muted); font-size:12px; margin-bottom:5px;">Full Kelly / Optimal f</div>
+                                <div style="color:var(--accent); font-size:24px; font-weight:bold; font-family:var(--font-mono);" id="kelly-full-pct">--%</div>
+                                <div style="color:var(--text-muted); font-size:13px; font-family:var(--font-mono);" id="kelly-full-dlr">$--</div>
+                            </div>
+                            <div style="background:var(--bg-lighter); padding:15px; border-radius:4px; border:1px solid var(--border); text-align:center;">
+                                <div style="color:var(--text-muted); font-size:12px; margin-bottom:5px;">Half Kelly (Recommended)</div>
+                                <div style="color:var(--green); font-size:24px; font-weight:bold; font-family:var(--font-mono);" id="kelly-half-pct">--%</div>
+                                <div style="color:var(--text-muted); font-size:13px; font-family:var(--font-mono);" id="kelly-half-dlr">$--</div>
+                            </div>
+                            <div style="background:var(--bg-lighter); padding:15px; border-radius:4px; border:1px solid var(--border); text-align:center;">
+                                <div style="color:var(--text-muted); font-size:12px; margin-bottom:5px;">Quarter Kelly</div>
+                                <div style="color:var(--text-main); font-size:24px; font-weight:bold; font-family:var(--font-mono);" id="kelly-qtr-pct">--%</div>
+                                <div style="color:var(--text-muted); font-size:13px; font-family:var(--font-mono);" id="kelly-qtr-dlr">$--</div>
+                            </div>
+                        </div>
+
+                        <div style="margin-bottom:20px;">
+                            <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:12px; color:var(--text-muted);">
+                                <span>Risk Evaluation: <strong id="kelly-risk-eval">--</strong></span>
+                                <span>Marker = Your Risk</span>
+                            </div>
+                            <div style="height:20px; width:100%; border-radius:10px; background:var(--bg-lighter); overflow:hidden; display:flex; position:relative;">
+                                <div id="kelly-bar-safe" style="background:var(--green); height:100%; width:50%;"></div>
+                                <div id="kelly-bar-warn" style="background:var(--amber); height:100%; width:50%;"></div>
+                                <div id="kelly-user-marker" style="position:absolute; top:0; bottom:0; width:4px; background:var(--accent); left:0%; transform:translateX(-50%); box-shadow:0 0 8px var(--accent); transition:var(--transition); z-index:10;"></div>
+                            </div>
+                        </div>
+
+                        <div style="height: 200px; position:relative;">
+                            <canvas id="kelly-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tool 4: Position Sizing -->
+            <section id="tool-position" class="tool-section">
+                <div class="grid grid-3">
+                    <div class="panel">
+                        <div class="panel-header">Position Sizing</div>
+                        
+                        <div style="display:flex; margin-bottom:15px; border-bottom:1px solid var(--border);" id="ps-tabs">
+                            <div class="ps-tab active" data-tab="ps-fixed" style="padding:8px 12px; cursor:pointer; font-size:12px; color:var(--accent); border-bottom:2px solid var(--accent);">Fixed</div>
+                            <div class="ps-tab" data-tab="ps-atr" style="padding:8px 12px; cursor:pointer; font-size:12px; color:var(--text-muted);">ATR</div>
+                            <div class="ps-tab" data-tab="ps-opt" style="padding:8px 12px; cursor:pointer; font-size:12px; color:var(--text-muted);">Options</div>
+                        </div>
+
+                        <div id="ps-fixed" class="ps-content">
+                            <div class="form-group"><label>Account Size ($)</label><input type="number" id="ps-fix-acc" value="10000" oninput="runPosSize()"></div>
+                            <div class="form-group"><label>Risk per trade (%)</label><input type="number" id="ps-fix-risk" value="2.0" step="0.5" oninput="runPosSize()"></div>
+                            <div class="form-group"><label>Entry Price ($)</label><input type="number" id="ps-fix-ep" value="150" oninput="runPosSize()"></div>
+                            <div class="form-group"><label>Stop Loss Price ($)</label><input type="number" id="ps-fix-sl" value="145" oninput="runPosSize()"></div>
+                        </div>
+
+                        <div id="ps-atr" class="ps-content" style="display:none;">
+                            <div class="form-group"><label>Account Size ($)</label><input type="number" id="ps-atr-acc" value="10000" oninput="runPosSize()"></div>
+                            <div class="form-group"><label>Risk per trade (%)</label><input type="number" id="ps-atr-risk" value="2.0" step="0.5" oninput="runPosSize()"></div>
+                            <div class="form-group"><label>Entry Price ($)</label><input type="number" id="ps-atr-ep" value="150" oninput="runPosSize()"></div>
+                            <div class="form-group"><label>ATR Value ($)</label><input type="number" id="ps-atr-val" value="3.50" step="0.1" oninput="runPosSize()"></div>
+                            <div class="form-group"><label>ATR Multiplier</label><input type="number" id="ps-atr-mult" value="2.0" step="0.5" oninput="runPosSize()"></div>
+                        </div>
+
+                        <div id="ps-opt" class="ps-content" style="display:none;">
+                            <div class="form-group"><label>Account Size ($)</label><input type="number" id="ps-opt-acc" value="10000" oninput="runPosSize()"></div>
+                            <div class="form-group"><label>Max Risk per trade (%)</label><input type="number" id="ps-opt-risk" value="2.0" step="0.5" oninput="runPosSize()"></div>
+                            <div class="form-group"><label>Option Premium ($)</label><input type="number" id="ps-opt-prem" value="2.50" step="0.1" oninput="runPosSize()"></div>
+                            <div class="form-group"><label>Contract Multiplier</label><input type="number" id="ps-opt-mult" value="100" oninput="runPosSize()"></div>
+                        </div>
+                    </div>
+
+                    <div class="panel" style="grid-column: span 2;">
+                        <div class="panel-header">Sizing Output</div>
+                        <div id="ps-warn" style="display:none; padding:12px; background:rgba(255,107,107,0.1); border:1px solid var(--red); color:var(--red); margin-bottom:15px; border-radius:4px; font-weight:bold;">
+                            ⚠ Warning: Realized risk exceeds 5% of account.
+                        </div>
+                        
+                        <div class="grid grid-3" style="margin-bottom:20px;">
+                            <div style="background:var(--bg-lighter); padding:15px; border-radius:4px; border:1px solid var(--border); text-align:center;">
+                                <div style="color:var(--text-muted); font-size:12px; margin-bottom:5px;" id="ps-out-1-lbl">Shares to Buy</div>
+                                <div style="color:var(--accent); font-size:24px; font-weight:bold; font-family:var(--font-mono);" id="ps-out-1-val">--</div>
+                            </div>
+                            <div style="background:var(--bg-lighter); padding:15px; border-radius:4px; border:1px solid var(--border); text-align:center;">
+                                <div style="color:var(--text-muted); font-size:12px; margin-bottom:5px;" id="ps-out-2-lbl">Dollar Risk</div>
+                                <div style="color:var(--red); font-size:24px; font-weight:bold; font-family:var(--font-mono);" id="ps-out-2-val">$--</div>
+                            </div>
+                            <div style="background:var(--bg-lighter); padding:15px; border-radius:4px; border:1px solid var(--border); text-align:center;">
+                                <div style="color:var(--text-muted); font-size:12px; margin-bottom:5px;" id="ps-out-3-lbl">% Account Risk</div>
+                                <div style="color:var(--amber); font-size:24px; font-weight:bold; font-family:var(--font-mono);" id="ps-out-3-val">--%</div>
+                            </div>
+                        </div>
+
+                        <div style="display:flex; justify-content:center; align-items:center; height: 250px; position:relative;">
+                            <div style="width:250px; height:250px;">
+                               <canvas id="ps-chart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tool 5: Risk/Reward -->
+            <section id="tool-risk-reward" class="tool-section">
+                <div class="grid grid-3">
+                    <div class="panel">
+                        <div class="panel-header">Trade Setup</div>
+                        <div class="form-group"><label>Entry Price</label><input type="number" id="rr-ep" value="100.00" step="0.5" oninput="runRR()"></div>
+                        <div class="form-group"><label>Stop Loss Price</label><input type="number" id="rr-sl" value="95.00" step="0.5" oninput="runRR()"></div>
+                        <div class="form-group"><label>Take Profit Price</label><input type="number" id="rr-tp" value="115.00" step="0.5" oninput="runRR()"></div>
+                        <div class="form-group">
+                            <label>Win Rate Est. (%) <span class="slider-val" id="rr-win-val">40%</span></label>
+                            <input type="range" id="rr-win" min="1" max="99" value="40" step="1" data-format="percent" oninput="runRR()">
+                        </div>
+                        <div class="form-group"><label>Number of Trades</label><input type="number" id="rr-trades" value="100" oninput="runRR()"></div>
+                    </div>
+                    
+                    <div class="panel" style="grid-column: span 2;">
+                        <div class="panel-header">Analysis</div>
+                        
+                        <div class="grid grid-3" style="margin-bottom:20px;">
+                            <div style="background:var(--bg-lighter); padding:15px; border-radius:4px; border:1px solid var(--border); text-align:center;">
+                                <div style="color:var(--text-muted); font-size:12px; margin-bottom:5px;">Reward:Risk Ratio</div>
+                                <div style="color:var(--text-main); font-size:24px; font-weight:bold; font-family:var(--font-mono);" id="rr-ratio">--:1</div>
+                            </div>
+                            <div style="background:var(--bg-lighter); padding:15px; border-radius:4px; border:1px solid var(--border); text-align:center;">
+                                <div style="color:var(--text-muted); font-size:12px; margin-bottom:5px;">EV / Trade (Base Risk Unit)</div>
+                                <div style="color:var(--accent); font-size:24px; font-weight:bold; font-family:var(--font-mono);" id="rr-ev">--</div>
+                            </div>
+                            <div style="background:var(--bg-lighter); padding:15px; border-radius:4px; border:1px solid var(--border); text-align:center;">
+                                <div style="color:var(--text-muted); font-size:12px; margin-bottom:5px;">Breakeven Win Rate</div>
+                                <div style="color:var(--text-main); font-size:24px; font-weight:bold; font-family:var(--font-mono);" id="rr-be">--%</div>
+                            </div>
+                        </div>
+
+                        <div style="margin-bottom:15px; display:flex; justify-content:space-between; font-size:12px; color:var(--text-muted);">
+                            <span>Trades: <span id="rr-n-trades" class="text-main">--</span></span>
+                            <span>Exp. P&L: <span id="rr-n-pnl" class="text-main">--</span> Base Units</span>
+                            <span>Prob. of Net Loss: <span id="rr-n-loss" class="text-amber">--%</span></span>
+                        </div>
+
+                        <div style="margin-bottom:30px;">
+                            <div style="margin-bottom:8px; font-size:12px; color:var(--text-muted);">Visual Trade Diagram</div>
+                            <div id="rr-bar-container" style="height:34px; width:100%; border-radius:4px; background:var(--bg-lighter); overflow:hidden; display:flex; position:relative;">
+                                <div id="rr-bar-left" style="background:rgba(255,107,107,0.3); height:100%; width:50%;"></div>
+                                <div id="rr-bar-right" style="background:rgba(0,255,157,0.3); height:100%; width:50%;"></div>
+                                <div id="rr-bar-ep" style="position:absolute; top:0; bottom:0; width:4px; background:var(--accent); transform:translateX(-50%); z-index:10; box-shadow:0 0 8px var(--accent);"></div>
+                                
+                                <span id="rr-lbl-left" style="position:absolute; left:5px; top:8px; font-size:11px; font-family:var(--font-mono); color:var(--text-main);">SL</span>
+                                <span id="rr-lbl-right" style="position:absolute; right:5px; top:8px; font-size:11px; font-family:var(--font-mono); color:var(--text-main);">TP</span>
+                                <span id="rr-lbl-ep" style="position:absolute; top:8px; font-size:11px; font-family:var(--font-mono); color:var(--accent); white-space:nowrap; transform:translateX(-50%); text-shadow:1px 1px 2px var(--bg);">ENTRY</span>
+                            </div>
+                        </div>
+
+                        <div style="height: 180px; position:relative;">
+                            <canvas id="rr-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tool 6: Correlation Matrix -->
+            <section id="tool-correlation" class="tool-section">
+                <div class="grid grid-3">
+                    <div class="panel">
+                        <div class="panel-header">Assets & Returns</div>
+                        <p style="font-size:11px; color:var(--text-muted); margin-bottom:15px;">Input asset names and past 12 months returns (comma separated percentages). Max 8 assets.</p>
+                        
+                        <div id="corr-inputs" style="margin-bottom:10px;">
+                            <!-- Asset rows generated by JS -->
+                        </div>
+                        
+                        <div style="display:flex; gap:10px;">
+                            <button class="primary" id="corr-add-btn" style="flex:1;">+ Add Asset</button>
+                            <button id="corr-run-btn" style="flex:1;">Calculate</button>
+                        </div>
+                    </div>
+
+                    <div class="panel" style="grid-column: span 2; display: flex; flex-direction: column;">
+                        <div class="panel-header">Correlation Matrix</div>
+                        
+                        <div class="grid grid-2" style="margin-bottom:20px;">
+                            <div style="background:var(--bg-lighter); padding:15px; border-radius:4px; border:1px solid var(--border); text-align:center;">
+                                <div style="color:var(--text-muted); font-size:12px; margin-bottom:5px;">Diversification Score (0-100)</div>
+                                <div style="color:var(--accent); font-size:32px; font-weight:bold; font-family:var(--font-mono);" id="corr-score">--</div>
+                            </div>
+                            <div style="background:var(--bg-lighter); padding:15px; border-radius:4px; border:1px solid var(--border); display:flex; align-items:center; justify-content:center; text-align:center;">
+                                <div id="corr-rec" style="font-size:14px; font-weight:bold; color:var(--text-muted);">Add assets to calculate.</div>
+                            </div>
+                        </div>
+
+                        <div style="flex:1; display:flex; align-items:center; justify-content:center; overflow-x:auto;">
+                            <div id="corr-matrix-container" style="display:grid; gap:2px; background:var(--bg-lighter); padding:2px; border:1px solid var(--border); border-radius:4px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tool 7: Probability Trainer -->
+            <section id="tool-probability" class="tool-section">
+                <div class="grid grid-3">
+                    <div class="panel" style="grid-column: span 2;">
+                        <div class="panel-header">Scenario</div>
+                        <div id="prob-scenario-text" style="font-size:18px; line-height:1.5; padding:20px; background:var(--bg-lighter); border:1px solid var(--border); border-radius:4px; font-family:var(--font-mono); margin-bottom:20px; min-height:120px; display:flex; align-items:center;">
+                            Press "Start Training" to begin evaluating your probabilistic intuition.
+                        </div>
+                        
+                        <div class="form-group" style="display:flex; gap:10px; align-items:flex-end;">
+                            <div style="flex:1;">
+                                <label>Your Guess</label>
+                                <input type="number" id="prob-guess" placeholder="e.g. 15.5" disabled>
+                            </div>
+                            <button class="primary" id="prob-submit-btn" disabled>Submit Guess</button>
+                            <button id="prob-next-btn" style="display:none; background:var(--accent); color:var(--bg);">Next Scenario</button>
+                        </div>
+
+                        <div id="prob-result-box" style="display:none; margin-top:20px; padding:15px; border-radius:4px; border:1px solid var(--border); background:var(--bg-lighter); animation: fadeIn 0.4s ease;">
+                            <div class="grid grid-3" style="text-align:center;">
+                                <div>
+                                    <div style="color:var(--text-muted); font-size:12px; margin-bottom:5px;">True Answer</div>
+                                    <div style="color:var(--accent); font-size:24px; font-weight:bold; font-family:var(--font-mono);" id="prob-true">--</div>
+                                </div>
+                                <div>
+                                    <div style="color:var(--text-muted); font-size:12px; margin-bottom:5px;">Your Error</div>
+                                    <div style="font-size:24px; font-weight:bold; font-family:var(--font-mono);" id="prob-err">--</div>
+                                </div>
+                                <div>
+                                    <div style="color:var(--text-muted); font-size:12px; margin-bottom:5px;">Points Earned</div>
+                                    <div style="color:var(--green); font-size:24px; font-weight:bold; font-family:var(--font-mono);" id="prob-pts">+0</div>
+                                </div>
+                            </div>
+                            <div style="margin-top:15px; font-size:12px; color:var(--text-muted); text-align:center;" id="prob-explanation">
+                                Calculated via 10,000 Monte Carlo simulations.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-header">Scoreboard</div>
+                        <div style="text-align:center; padding:20px 0;">
+                            <div style="color:var(--text-muted); font-size:12px; margin-bottom:5px;">Accuracy Score</div>
+                            <div style="color:var(--accent); font-size:48px; font-weight:bold; font-family:var(--font-mono);" id="prob-acc">0.0</div>
+                            <div style="font-size:12px; color:var(--text-muted); margin-top:5px;">Rounds: <span id="prob-rounds">0</span></div>
+                        </div>
+                        
+                        <button class="primary" id="prob-start-btn" style="width:100%; margin-top:20px;">Start Training</button>
+                        <button id="prob-end-btn" style="width:100%; margin-top:10px; display:none;">End Session & Save</button>
+                        
+                        <div style="margin-top:20px; border-top:1px solid var(--bg-lighter); padding-top:15px;">
+                            <div style="font-size:12px; font-weight:bold; color:var(--text-muted); margin-bottom:10px; text-transform:uppercase;">Top Scores</div>
+                            <div id="prob-leaderboard" style="font-family:var(--font-mono); font-size:12px; display:flex; flex-direction:column; gap:5px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tool 8: Psychology Score -->
+            <section id="tool-psychology" class="tool-section">
+                <div class="grid grid-3">
+                    <div class="panel" style="grid-column: span 2;">
+                        <div class="panel-header">Self-Assessment</div>
+                        <p style="font-size:12px; color:var(--text-muted); margin-bottom:15px;">Rate your general behavior across your recent trades (1 = Never/Strongly Disagree, 10 = Always/Strongly Agree).</p>
+                        
+                        <div id="psy-questions" style="display:flex; flex-direction:column; gap:15px; margin-bottom:20px;">
+                            <!-- Generated by JS -->
+                        </div>
+
+                        <button class="primary" id="psy-run-btn" style="width:100%;" onclick="runPsychology()">Analyze My Psychology</button>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-header">Psychology Profile</div>
+                        
+                        <div style="text-align:center; padding:10px 0;">
+                            <div style="color:var(--text-muted); font-size:12px; margin-bottom:5px;">Overall Discipline Score</div>
+                            <div style="color:var(--accent); font-size:48px; font-weight:bold; font-family:var(--font-mono);" id="psy-score">--</div>
+                        </div>
+
+                        <div style="height: 220px; position:relative; margin-bottom:15px;">
+                            <canvas id="psy-chart"></canvas>
+                        </div>
+
+                        <div id="psy-analysis" style="font-size:12px; line-height:1.5; color:var(--text-muted); padding:15px; background:var(--bg-lighter); border-radius:4px; border:1px solid var(--border);">
+                            Complete the questionnaire to generate your psychological profile and behavior analysis.
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tool 9: Trade Journal -->
+            <section id="tool-journal" class="tool-section">
+                <div class="grid grid-3">
+                    <div class="panel">
+                        <div class="panel-header">Log Trade</div>
+                        
+                        <div class="form-group"><label>Date</label><input type="date" id="tj-date"></div>
+                        <div class="form-group"><label>Asset / Ticker</label><input type="text" id="tj-asset" placeholder="e.g. BTCUSD"></div>
+                        <div class="form-group"><label>Setup</label><input type="text" id="tj-setup" placeholder="e.g. Breakout"></div>
+                        <div class="form-group"><label>Result</label>
+                            <select id="tj-result" style="width:100%; background:var(--bg-lighter); color:var(--text-main); border:1px solid var(--border); border-radius:4px; padding:10px; font-family:var(--font-mono);">
+                                <option value="Win">Win</option>
+                                <option value="Loss">Loss</option>
+                                <option value="Breakeven">Breakeven</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>P&L ($)</label><input type="number" id="tj-pnl" value="0"></div>
+                        
+                        <div class="form-group">
+                            <label>Mistakes</label>
+                            <div style="display:flex; flex-direction:column; gap:8px; font-size:13px; color:var(--text-muted); margin-top:5px;">
+                                <label style="display:flex; align-items:center; gap:8px;"><input type="checkbox" name="tj-mistake" value="FOMO"> FOMO Entry</label>
+                                <label style="display:flex; align-items:center; gap:8px;"><input type="checkbox" name="tj-mistake" value="Moved Stop"> Moved Stop Loss</label>
+                                <label style="display:flex; align-items:center; gap:8px;"><input type="checkbox" name="tj-mistake" value="Revenge"> Revenge Trade</label>
+                                <label style="display:flex; align-items:center; gap:8px;"><input type="checkbox" name="tj-mistake" value="Size"> Position Too Large</label>
+                            </div>
+                        </div>
+
+                        <div class="form-group"><label>Notes</label><textarea id="tj-notes" rows="3" style="width:100%; background:var(--bg-lighter); color:var(--text-main); border:1px solid var(--border); border-radius:4px; padding:10px; font-family:var(--font-mono); resize:vertical;"></textarea></div>
+
+                        <button class="primary" id="tj-save-btn" style="width:100%;" onclick="saveJTrade()">Save Trade</button>
+                    </div>
+
+                    <div class="panel" style="grid-column: span 2; display: flex; flex-direction: column;">
+                        <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center;">
+                            <span>Trade Log</span>
+                            <button onclick="clearJTrades()" style="padding:4px 10px; font-size:11px; border-color:var(--red); color:var(--red); background:transparent;">Clear All</button>
+                        </div>
+                        
+                        <div class="grid grid-3" style="margin-bottom:20px;">
+                            <div style="background:var(--bg-lighter); padding:15px; border-radius:4px; border:1px solid var(--border); text-align:center;">
+                                <div style="color:var(--text-muted); font-size:12px; margin-bottom:5px;">Win Rate</div>
+                                <div style="color:var(--accent); font-size:24px; font-weight:bold; font-family:var(--font-mono);" id="tj-stat-wr">--%</div>
+                            </div>
+                            <div style="background:var(--bg-lighter); padding:15px; border-radius:4px; border:1px solid var(--border); text-align:center;">
+                                <div style="color:var(--text-muted); font-size:12px; margin-bottom:5px;">Total P&L</div>
+                                <div style="font-size:24px; font-weight:bold; font-family:var(--font-mono);" id="tj-stat-pnl">$--</div>
+                            </div>
+                            <div style="background:var(--bg-lighter); padding:15px; border-radius:4px; border:1px solid var(--border); text-align:center;">
+                                <div style="color:var(--text-muted); font-size:12px; margin-bottom:5px;">Top Mistake</div>
+                                <div style="color:var(--amber); font-size:16px; font-weight:bold; font-family:var(--font-mono); margin-top:10px;" id="tj-stat-mistake">None</div>
+                            </div>
+                        </div>
+
+                        <div style="flex:1; overflow-y:auto; border:1px solid var(--border); border-radius:4px; background:var(--bg-lighter);">
+                            <table style="width:100%; border-collapse: collapse; font-size:13px; text-align:left;">
+                                <thead style="background:rgba(255,255,255,0.05); font-family:var(--font-mono);">
+                                    <tr>
+                                        <th style="padding:12px 10px; border-bottom:1px solid var(--border);">Date</th>
+                                        <th style="padding:12px 10px; border-bottom:1px solid var(--border);">Asset</th>
+                                        <th style="padding:12px 10px; border-bottom:1px solid var(--border);">Setup</th>
+                                        <th style="padding:12px 10px; border-bottom:1px solid var(--border);">Result</th>
+                                        <th style="padding:12px 10px; border-bottom:1px solid var(--border);">P&L</th>
+                                        <th style="padding:12px 10px; border-bottom:1px solid var(--border); text-align:right;">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tj-table-body">
+                                    <!-- JS generated rows -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tool 10: Portfolio Tracker -->
+            <section id="tool-portfolio" class="tool-section">
+                <div class="grid grid-3">
+                    <div class="panel">
+                        <div class="panel-header">Update Equity</div>
+                        
+                        <div class="form-group"><label>Date</label><input type="date" id="pt-date"></div>
+                        <div class="form-group"><label>Account Equity ($)</label><input type="number" id="pt-equity" placeholder="e.g. 10500" onkeypress="if(event.key==='Enter') savePEquity()"></div>
+                        
+                        <button class="primary" id="pt-save-btn" style="width:100%; margin-bottom:15px;" onclick="savePEquity()">Log Equity</button>
+
+                        <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; margin-top:20px; font-size:12px; border-top:1px solid var(--border); padding-top:15px;">
+                            <span>History</span>
+                            <button onclick="clearPEquity()" style="padding:2px 6px; font-size:10px; border-color:var(--red); color:var(--red); background:transparent;">Clear All</button>
+                        </div>
+                        
+                        <div id="pt-history" style="max-height:200px; overflow-y:auto; border:1px solid var(--border); border-radius:4px; font-size:12px; background:var(--bg-lighter);">
+                            <!-- JS generates list -->
+                        </div>
+                    </div>
+
+                    <div class="panel" style="grid-column: span 2;">
+                        <div class="panel-header">Portfolio Performance</div>
+                        
+                        <div class="grid grid-4" style="margin-bottom:20px;">
+                            <div style="background:var(--bg-lighter); padding:15px; border-radius:4px; border:1px solid var(--border); text-align:center;">
+                                <div style="color:var(--text-muted); font-size:11px; margin-bottom:5px;">Total Return</div>
+                                <div style="color:var(--accent); font-size:20px; font-weight:bold; font-family:var(--font-mono);" id="pt-stat-ret">--%</div>
+                            </div>
+                            <div style="background:var(--bg-lighter); padding:15px; border-radius:4px; border:1px solid var(--border); text-align:center;">
+                                <div style="color:var(--text-muted); font-size:11px; margin-bottom:5px;">Current DD</div>
+                                <div style="color:var(--red); font-size:20px; font-weight:bold; font-family:var(--font-mono);" id="pt-stat-cdd">--%</div>
+                            </div>
+                            <div style="background:var(--bg-lighter); padding:15px; border-radius:4px; border:1px solid var(--border); text-align:center;">
+                                <div style="color:var(--text-muted); font-size:11px; margin-bottom:5px;">Max DD</div>
+                                <div style="color:var(--red); font-size:20px; font-weight:bold; font-family:var(--font-mono);" id="pt-stat-mdd">--%</div>
+                            </div>
+                            <div style="background:var(--bg-lighter); padding:15px; border-radius:4px; border:1px solid var(--border); text-align:center;">
+                                <div style="color:var(--text-muted); font-size:11px; margin-bottom:5px;">Est. Sharpe</div>
+                                <div style="color:var(--green); font-size:20px; font-weight:bold; font-family:var(--font-mono);" id="pt-stat-sharpe">--</div>
+                            </div>
+                        </div>
+
+                        <div style="height: 280px; position:relative;">
+                            <canvas id="pt-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script>
+        // Global variables and configuration
+        const colors = {
+            bg: '#090d12',
+            bgLight: '#121820',
+            bgLighter: '#1c2430',
+            accent: '#00e5ff',
+            green: '#00ff9d',
+            red: '#ff6b6b',
+            purple: '#7b68ee',
+            amber: '#ffb74d',
+            textMain: '#e0e6ed',
+            textMuted: '#8b9bb4',
+            border: '#2a3441',
+        };
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', () => {
+            initNavigation();
+            initClock();
+            initChartDefaults();
+            updateSparkline();
+            
+            // Sync slider inputs
+            document.querySelectorAll('input[type="range"]').forEach(slider => {
+                const valTarget = document.getElementById(slider.id + '-val');
+                if(valTarget) {
+                    slider.addEventListener('input', (e) => {
+                        let val = e.target.value;
+                        if(slider.dataset.format === 'percent') val += '%';
+                        if(slider.dataset.format === 'currency') val = '$' + val;
+                        valTarget.innerText = val;
+                    });
+                }
+            });
+
+            // Init Tools
+            initMonteCarlo();
+            initBacktester();
+        });
+
+        // --- Synthetic Assets Generator (Shared) ---
+        const SYNTH_ASSETS = [];
+        const DAYS = 1000;
+        
+        function generateSyntheticAssets() {
+            const profiles = [
+                { mu: 0.000, vol: 0.02 },  // A: High Vol
+                { mu: 0.000, vol: 0.005 }, // B: Low Vol
+                { mu: 0.001, vol: 0.015 }, // C: Trending Up
+                { mu: -0.001,vol: 0.015 }, // D: Trending Down
+                { mu: 0.000, vol: 0.018 }, // E: Choppy
+                { mu: 0.000, vol: 0.012 }, // F: Mean Revertish (simulated generic)
+                { mu: 0.0005,vol: 0.025 }, // G: Momentum
+                { mu: 0.000, vol: 0.002 }, // H: Quiet
+                { mu: 0.000, vol: 0.03 },  // I: Erratic
+                { mu: 0.000, vol: 0.01 }   // J: Neutral
+            ];
+
+            for(let p=0; p<profiles.length; p++) {
+                let price = 100;
+                let data = [price];
+                for(let i=1; i<DAYS; i++) {
+                    // Simple random walk
+                    let pctChange = profiles[p].mu + profiles[p].vol * (Math.random() + Math.random() + Math.random() + Math.random() - 2); 
+                    price = price * (1 + pctChange);
+                    data.push(price);
+                }
+                SYNTH_ASSETS.push(data);
+            }
+        }
+        generateSyntheticAssets();
+
+        // --- Technical Analysis Helpers ---
+        function calcMA(data, period) {
+            let res = Array(data.length).fill(null);
+            for(let i=period-1; i<data.length; i++) {
+                let sum = 0;
+                for(let j=0; j<period; j++) {
+                    sum += data[i-j];
+                }
+                res[i] = sum/period;
+            }
+            return res;
+        }
+
+        function calcRSI(data, period=14) {
+            let res = Array(data.length).fill(null);
+            let gains = 0, losses = 0;
+            for(let i=1; i<=period; i++) {
+                let change = data[i] - data[i-1];
+                if(change > 0) gains += change;
+                else losses -= change;
+            }
+            let avgGain = gains/period;
+            let avgLoss = losses/period;
+            
+            for(let i=period; i<data.length; i++) {
+                if(i > period) {
+                    let change = data[i] - data[i-1];
+                    avgGain = (avgGain*(period-1) + (change>0?change:0))/period;
+                    avgLoss = (avgLoss*(period-1) + (change<0?-change:0))/period;
+                }
+                let rs = avgLoss === 0 ? 100 : avgGain/avgLoss;
+                res[i] = 100 - (100/(1+rs));
+            }
+            return res;
+        }
+
+        // --- Kelly Criterion Logic ---
+        let kellyChartInstance = null;
+
+        function runKelly() {
+            const w = parseFloat(document.getElementById('kelly-win').value) / 100;
+            const aw = parseFloat(document.getElementById('kelly-aw').value);
+            const al = parseFloat(document.getElementById('kelly-al').value);
+            const acc = parseFloat(document.getElementById('kelly-acc').value);
+            const conc = parseInt(document.getElementById('kelly-conc').value);
+            const userRisk = parseFloat(document.getElementById('kelly-risk').value) / 100;
+
+            const edge = (w * aw) - ((1 - w) * al);
+            const warnBanner = document.getElementById('kelly-edge-warn');
+
+            let K = 0;
+            if (edge <= 0 || aw === 0 || al === 0) {
+                warnBanner.style.display = 'block';
+            } else {
+                warnBanner.style.display = 'none';
+                const r = aw / al;
+                K = w - ((1 - w) / r);
+            }
+
+            // Adjust for concurrent positions
+            const K_adj = K / conc;
+
+            const fullPct = K_adj;
+            const halfPct = K_adj / 2;
+            const qtrPct = K_adj / 4;
+
+            document.getElementById('kelly-full-pct').innerText = (fullPct * 100).toFixed(2) + '%';
+            document.getElementById('kelly-half-pct').innerText = (halfPct * 100).toFixed(2) + '%';
+            document.getElementById('kelly-qtr-pct').innerText = (qtrPct * 100).toFixed(2) + '%';
+
+            document.getElementById('kelly-full-dlr').innerText = formatMoney(fullPct * acc);
+            document.getElementById('kelly-half-dlr').innerText = formatMoney(halfPct * acc);
+            document.getElementById('kelly-qtr-dlr').innerText = formatMoney(qtrPct * acc);
+
+            // Evaluation bar
+            // Safe zone = 0 to Half Kelly
+            // Warn zone = Half Kelly to Full Kelly
+            // Over = > Full Kelly
+            let evalText = "SAFE";
+            let evalColor = colors.green;
+            if(userRisk > fullPct) { evalText = "OVER-LEVERAGED"; evalColor = colors.red; }
+            else if (userRisk > halfPct) { evalText = "AGGRESSIVE"; evalColor = colors.amber; }
+            if(fullPct === 0) { evalText = "NO EDGE"; evalColor = colors.red; }
+
+            const evalSpan = document.getElementById('kelly-risk-eval');
+            evalSpan.innerText = evalText;
+            evalSpan.style.color = evalColor;
+
+            // Plot marker. Max range of bar is 2x Full Kelly.
+            const barMax = Math.max(fullPct * 2, userRisk * 1.5, 0.01);
+            const safeWidth = (halfPct / barMax) * 100;
+            const warnWidth = ((fullPct - halfPct) / barMax) * 100;
+            const markerPos = (userRisk / barMax) * 100;
+
+            document.getElementById('kelly-bar-safe').style.width = Math.min(100, safeWidth) + '%';
+            document.getElementById('kelly-bar-warn').style.width = Math.min(100 - safeWidth, warnWidth) + '%';
+            document.getElementById('kelly-user-marker').style.left = Math.min(100, markerPos) + '%';
+
+            // Chart
+            let fractions = [];
+            let growth = [];
+            // generate 40 points from 0 to 2*Full Kelly (or 2*userRisk if higher)
+            const plotMax = Math.max(fullPct * 2, userRisk * 1.5, 0.05);
+            for(let i=0; i<=40; i++) {
+                let f = (i / 40) * plotMax; // f is percentage of account risked per trade
+                fractions.push((f*100).toFixed(1) + '%');
+                // Geometric growth rate approx
+                let g = 0;
+                if(f > 0) {
+                    // Using absolute risk: risk ratio compared to account
+                    const rWin = f * (aw/al);
+                    const rLoss = f;
+                    // g = Expectation of log(1 + return)
+                    // limit check to avoid log(neg)
+                    if(1 - rLoss <= 0) {
+                        g = -10; // ruin
+                    } else {
+                        g = w * Math.log(1 + rWin) + (1 - w) * Math.log(1 - rLoss);
+                    }
+                }
+                growth.push(g * 100);
+            }
+
+            if(kellyChartInstance) kellyChartInstance.destroy();
+            const ctxKelly = document.getElementById('kelly-chart').getContext('2d');
+            kellyChartInstance = new Chart(ctxKelly, {
+                type: 'line',
+                data: {
+                    labels: fractions,
+                    datasets: [{
+                        label: 'Expected Growth Rate %',
+                        data: growth,
+                        borderColor: colors.accent,
+                        backgroundColor: 'rgba(0, 229, 255, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        pointRadius: 0,
+                        tension: 0.3
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display:false } },
+                    scales: {
+                        x: { title: { display: true, text: 'Risk %', color: colors.textMuted }, ticks: {maxTicksLimit: 10} },
+                        y: { title: { display: true, text: 'Expected Growth %', color: colors.textMuted } }
+                    },
+                    animation: { duration: 200 }
+                }
+            });
+        }
+        
+        // --- Position Sizing Logic ---
+        let psChartInstance = null;
+        let activePsTab = 'ps-fixed';
+
+        function initPositionSizing() {
+            document.querySelectorAll('#ps-tabs .ps-tab').forEach(t => {
+                t.addEventListener('click', (e) => {
+                    document.querySelectorAll('#ps-tabs .ps-tab').forEach(x => {
+                        x.classList.remove('active');
+                        x.style.color = 'var(--text-muted)';
+                        x.style.borderBottom = 'none';
+                    });
+                    t.classList.add('active');
+                    t.style.color = 'var(--accent)';
+                    t.style.borderBottom = '2px solid var(--accent)';
+                    
+                    document.querySelectorAll('.ps-content').forEach(c => c.style.display = 'none');
+                    activePsTab = t.dataset.tab;
+                    document.getElementById(activePsTab).style.display = 'block';
+                    runPosSize();
+                });
+            });
+        }
+
+        function runPosSize() {
+            let actualRiskDlr = 0;
+            let actualRiskPct = 0;
+            let out1 = 0;
+            let out2 = 0;
+            let out3 = 0;
+            let acc = 0;
+
+            let lbl1 = "Position Size";
+            let lbl2 = "Dollar Risk";
+            let lbl3 = "% Account Risk";
+
+            const warnBanner = document.getElementById('ps-warn');
+
+            if(activePsTab === 'ps-fixed') {
+                acc = parseFloat(document.getElementById('ps-fix-acc').value);
+                const risk = parseFloat(document.getElementById('ps-fix-risk').value)/100;
+                const ep = parseFloat(document.getElementById('ps-fix-ep').value);
+                const sl = parseFloat(document.getElementById('ps-fix-sl').value);
+                
+                const riskDist = Math.abs(ep - sl);
+                const targetRiskDlr = acc * risk;
+                
+                if(riskDist > 0) {
+                    const shares = Math.floor(targetRiskDlr / riskDist);
+                    actualRiskDlr = shares * riskDist;
+                    actualRiskPct = (actualRiskDlr / acc) * 100;
+                    out1 = shares;
+                    out2 = actualRiskDlr;
+                    out3 = actualRiskPct;
+                }
+                lbl1 = "Shares/Coins";
+            } 
+            else if(activePsTab === 'ps-atr') {
+                acc = parseFloat(document.getElementById('ps-atr-acc').value);
+                const risk = parseFloat(document.getElementById('ps-atr-risk').value)/100;
+                const atr = parseFloat(document.getElementById('ps-atr-val').value);
+                const mult = parseFloat(document.getElementById('ps-atr-mult').value);
+                
+                const stopDist = atr * mult;
+                const targetRiskDlr = acc * risk;
+                
+                if(stopDist > 0) {
+                    const shares = Math.floor(targetRiskDlr / stopDist);
+                    actualRiskDlr = shares * stopDist;
+                    actualRiskPct = (actualRiskDlr / acc) * 100;
+                    out1 = shares;
+                    out2 = actualRiskDlr;
+                    out3 = actualRiskPct;
+                }
+                lbl1 = "Shares/Coins";
+                lbl2 = "Risk / Stop Dist: $" + stopDist.toFixed(2);
+            }
+            else if(activePsTab === 'ps-opt') {
+                acc = parseFloat(document.getElementById('ps-opt-acc').value);
+                const risk = parseFloat(document.getElementById('ps-opt-risk').value)/100;
+                const prem = parseFloat(document.getElementById('ps-opt-prem').value);
+                const mult = parseFloat(document.getElementById('ps-opt-mult').value);
+                
+                const contractCost = prem * mult;
+                const targetRiskDlr = acc * risk;
+                
+                if(contractCost > 0) {
+                    const contracts = Math.floor(targetRiskDlr / contractCost);
+                    actualRiskDlr = contracts * contractCost;
+                    actualRiskPct = (actualRiskDlr / acc) * 100;
+                    out1 = contracts;
+                    out2 = actualRiskDlr;
+                    out3 = actualRiskPct;
+                }
+                lbl1 = "Option Contracts";
+                lbl2 = "Total Premium Risk";
+            }
+
+            document.getElementById('ps-out-1-lbl').innerText = lbl1;
+            document.getElementById('ps-out-1-val').innerText = out1.toLocaleString();
+            
+            document.getElementById('ps-out-2-lbl').innerText = activePsTab==='ps-atr' ? "Dollar Risk" : lbl2;
+            document.getElementById('ps-out-2-val').innerText = formatMoney(out2);
+            if(activePsTab === 'ps-atr') document.getElementById('ps-out-2-lbl').innerText = lbl2; // overriding for extra info
+            
+            document.getElementById('ps-out-3-lbl').innerText = lbl3;
+            document.getElementById('ps-out-3-val').innerText = out3.toFixed(2) + '%';
+
+            warnBanner.style.display = out3 > 5 ? 'block' : 'none';
+
+            // Chart
+            if(psChartInstance) psChartInstance.destroy();
+            const ctxPs = document.getElementById('ps-chart').getContext('2d');
+            const safeCap = Math.max(0, acc - actualRiskDlr);
+            
+            psChartInstance = new Chart(ctxPs, {
+                type: 'doughnut',
+                data: {
+                    labels: ['At Risk', 'Safe Capital'],
+                    datasets: [{
+                        data: [actualRiskDlr, safeCap],
+                        backgroundColor: [colors.red, colors.bgLighter],
+                        borderColor: colors.border,
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { 
+                        legend: { display: true, position: 'bottom', labels: { color: colors.textMuted } } 
+                    },
+                    cutout: '70%',
+                    animation: { duration: 400 }
+                }
+            });
+        }
+        
+        // --- Risk/Reward Analyzer Logic ---
+        let rrChartInstance = null;
+
+        // Custom Error Function (erf) approx
+        function erf(x) {
+            const sign = x >= 0 ? 1 : -1;
+            x = Math.abs(x);
+            const a1 =  0.254829592;
+            const a2 = -0.284496736;
+            const a3 =  1.421413741;
+            const a4 = -1.453152027;
+            const a5 =  1.061405429;
+            const p  =  0.3275911;
+            const t = 1.0 / (1.0 + p * x);
+            const y = 1.0 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
+            return sign * y;
+        }
+
+        function runRR() {
+            const ep = parseFloat(document.getElementById('rr-ep').value);
+            const sl = parseFloat(document.getElementById('rr-sl').value);
+            const tp = parseFloat(document.getElementById('rr-tp').value);
+            const winRate = parseFloat(document.getElementById('rr-win').value) / 100;
+            const n = parseInt(document.getElementById('rr-trades').value);
+
+            let isLong = true;
+            if(ep === sl || ep === tp) return; // Invalid
+            if(sl > ep && tp < ep) isLong = false; // Short
+            
+            const riskPrice = Math.abs(ep - sl);
+            const rewardPrice = Math.abs(tp - ep);
+            const rr = rewardPrice / riskPrice;
+
+            document.getElementById('rr-ratio').innerText = rr.toFixed(2) + ':1';
+            
+            const evBase = (winRate * rr) - ((1 - winRate) * 1);
+            document.getElementById('rr-ev').innerText = (evBase > 0 ? '+' : '') + evBase.toFixed(2);
+            document.getElementById('rr-ev').className = evBase > 0 ? 'text-green' : 'text-red';
+
+            const breakeven = 1 / (1 + rr);
+            document.getElementById('rr-be').innerText = (breakeven * 100).toFixed(1) + '%';
+
+            document.getElementById('rr-n-trades').innerText = n;
+            const exptPnl = n * evBase;
+            document.getElementById('rr-n-pnl').innerText = exptPnl > 0 ? '+' + exptPnl.toFixed(1) : exptPnl.toFixed(1);
+            document.getElementById('rr-n-pnl').className = exptPnl > 0 ? 'text-green' : 'text-red';
+
+            // Binomial normal approx for net loss prob
+            // Net loss if wins < N / (rr + 1)
+            let probLoss = 0;
+            const kLoss = n / (rr + 1);
+            const mean = n * winRate;
+            const variance = n * winRate * (1 - winRate);
+            
+            if(variance > 0) {
+                const z = (kLoss - mean) / Math.sqrt(variance);
+                // Standard Normal CDF
+                probLoss = 0.5 * (1 + erf(z / Math.sqrt(2)));
+            } else {
+                probLoss = (winRate * rr) - (1 - winRate) < 0 ? 1 : 0;
+            }
+
+            document.getElementById('rr-n-loss').innerText = (probLoss * 100).toFixed(1) + '%';
+            document.getElementById('rr-n-loss').className = probLoss > 0.5 ? 'text-red' : (probLoss > 0.2 ? 'text-amber' : 'text-green');
+
+            // Trade Diagram
+            const totalRange = riskPrice + rewardPrice;
+            const slPct = (riskPrice / totalRange) * 100;
+            const tpPct = (rewardPrice / totalRange) * 100;
+
+            const boxLeft = document.getElementById('rr-bar-left');
+            const boxRight = document.getElementById('rr-bar-right');
+            const epMark = document.getElementById('rr-bar-ep');
+            
+            if(isLong) {
+                boxLeft.style.width = slPct + '%';
+                boxLeft.style.backgroundColor = 'rgba(255,107,107,0.3)';
+                boxRight.style.width = tpPct + '%';
+                boxRight.style.backgroundColor = 'rgba(0,255,157,0.3)';
+                epMark.style.left = slPct + '%';
+                document.getElementById('rr-lbl-left').innerText = `SL (${colors.red})`;
+                document.getElementById('rr-lbl-right').innerText = `TP (${colors.green})`;
+                document.getElementById('rr-lbl-ep').style.left = slPct + '%';
+            } else {
+                boxLeft.style.width = tpPct + '%';
+                boxLeft.style.backgroundColor = 'rgba(0,255,157,0.3)';
+                boxRight.style.width = slPct + '%';
+                boxRight.style.backgroundColor = 'rgba(255,107,107,0.3)';
+                epMark.style.left = tpPct + '%';
+                document.getElementById('rr-lbl-left').innerText = `TP (${colors.green})`;
+                document.getElementById('rr-lbl-right').innerText = `SL (${colors.red})`;
+                document.getElementById('rr-lbl-ep').style.left = tpPct + '%';
+            }
+
+            // Chart EV Curve
+            let evData = [];
+            let labels = [];
+            for(let w=0; w<=100; w+=2) {
+                labels.push(w+'%');
+                let wr = w/100;
+                let curEv = (wr * rr) - ((1 - wr) * 1);
+                evData.push(curEv);
+            }
+
+            if(rrChartInstance) rrChartInstance.destroy();
+            const ctxRr = document.getElementById('rr-chart').getContext('2d');
+            
+            // Generate dynamic point colors to highlight BE and Current WR
+            let pColors = evData.map((v, i) => {
+                let wr = i * 2;
+                if(Math.abs(wr - winRate*100) <= 1) return colors.accent; // Current
+                return 'transparent';
+            });
+
+            rrChartInstance = new Chart(ctxRr, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'EV',
+                        data: evData,
+                        borderColor: colors.textMuted,
+                        borderWidth: 2,
+                        fill: {
+                            target: 'origin',
+                            above: 'rgba(0, 255, 157, 0.1)',
+                            below: 'rgba(255, 107, 107, 0.1)'
+                        },
+                        pointBackgroundColor: pColors,
+                        pointBorderColor: pColors,
+                        pointRadius: evData.map((v,i) => Math.abs((i*2) - winRate*100) <= 2 ? 6 : 0),
+                        tension: 0
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { 
+                            title: { display: true, text: 'Win Rate %', color: colors.textMuted },
+                            ticks: { maxTicksLimit: 10 }
+                        },
+                        y: { 
+                            title: { display: true, text: 'Expected Value', color: colors.textMuted },
+                            grid: { color: (ctx) => ctx.tick.value === 0 ? colors.textMuted : 'rgba(0, 229, 255, 0.05)' }
+                        }
+                    },
+                    animation: { duration: 200 }
+                }
+            });
+        }
+        
+        // --- Correlation Matrix Logic ---
+        const corrAssets = [
+            { name: "SPY", returns: "5.2, -3.1, 4.4, 2.1, -1.0, 6.5, 3.2, -4.5, 1.2, 5.5, 3.0, -2.1" },
+            { name: "TLT", returns: "-2.1, 1.5, -3.0, -1.2, 4.0, -2.5, -1.0, 5.2, -0.5, -3.1, -2.0, 4.5" }
+        ];
+
+        function initCorrelation() {
+            renderCorrInputs();
+            document.getElementById('corr-add-btn').addEventListener('click', () => {
+                if(corrAssets.length < 8) {
+                    corrAssets.push({ name: `Asset ${corrAssets.length+1}`, returns: "0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0" });
+                    renderCorrInputs();
+                }
+            });
+            document.getElementById('corr-run-btn').addEventListener('click', runCorrelation);
+        }
+
+        function renderCorrInputs() {
+            const container = document.getElementById('corr-inputs');
+            container.innerHTML = '';
+            corrAssets.forEach((asset, i) => {
+                const row = document.createElement('div');
+                row.style.display = 'flex';
+                row.style.gap = '8px';
+                row.style.marginBottom = '10px';
+                
+                row.innerHTML = `
+                    <input type="text" style="width:70px; font-weight:bold;" value="${asset.name}" onchange="corrAssets[${i}].name=this.value">
+                    <input type="text" style="flex:1;" value="${asset.returns}" onchange="corrAssets[${i}].returns=this.value">
+                    ${corrAssets.length > 2 ? `<button style="padding:0 8px;" onclick="removeCorrAsset(${i})">X</button>` : ''}
+                `;
+                container.appendChild(row);
+            });
+            document.getElementById('corr-add-btn').disabled = corrAssets.length >= 8;
+        }
+
+        window.removeCorrAsset = function(idx) {
+            corrAssets.splice(idx, 1);
+            renderCorrInputs();
+        }
+
+        function calcPearson(x, y) {
+            const n = Math.min(x.length, y.length);
+            if(n === 0) return 0;
+            const sumX = x.reduce((a,b)=>a+b,0);
+            const sumY = y.reduce((a,b)=>a+b,0);
+            const sumXY = x.reduce((s,v,i)=>s+(v*y[i]),0);
+            const sumX2 = x.reduce((s,v)=>s+(v*v),0);
+            const sumY2 = y.reduce((s,v)=>s+(v*v),0);
+            
+            const num = (n * sumXY) - (sumX * sumY);
+            const den = Math.sqrt((n * sumX2 - sumX*sumX) * (n * sumY2 - sumY*sumY));
+            if(den === 0) return 0;
+            return num / den;
+        }
+
+        function runCorrelation() {
+            const data = corrAssets.map(a => {
+                let rets = a.returns.split(',').map(s => parseFloat(s.trim())).filter(n => !isNaN(n));
+                return { name: a.name || '?', rets: rets };
+            });
+
+            const N = data.length;
+            let matrix = Array(N).fill(0).map(() => Array(N).fill(0));
+            
+            let sumOffDiag = 0;
+            let countOffDiag = 0;
+
+            for(let i=0; i<N; i++) {
+                for(let j=0; j<N; j++) {
+                    if(i===j) {
+                        matrix[i][j] = 1.0;
+                    } else {
+                        let r = calcPearson(data[i].rets, data[j].rets);
+                        matrix[i][j] = r;
+                        if(j > i) {
+                            sumOffDiag += r;
+                            countOffDiag++;
+                        }
+                    }
+                }
+            }
+
+            // Draw Matrix
+            const container = document.getElementById('corr-matrix-container');
+            container.style.gridTemplateColumns = `auto repeat(${N}, 1fr)`;
+            container.innerHTML = '';
+            
+            // Top Header row
+            container.appendChild(document.createElement('div')); // empty top-left
+            for(let i=0; i<N; i++) {
+                let d = document.createElement('div');
+                d.style.padding = '8px'; d.style.textAlign = 'center'; d.style.fontWeight = 'bold'; d.innerText = data[i].name;
+                container.appendChild(d);
+            }
+
+            for(let i=0; i<N; i++) {
+                // Row header
+                let h = document.createElement('div');
+                h.style.padding = '8px'; h.style.textAlign = 'right'; h.style.fontWeight = 'bold'; h.innerText = data[i].name;
+                container.appendChild(h);
+
+                for(let j=0; j<N; j++) {
+                    let cell = document.createElement('div');
+                    let r = matrix[i][j];
+                    
+                    // Color mapping
+                    let bg = '#ffffff';
+                    let col = colors.bg;
+                    if(r === 1 && i === j) {
+                        bg = colors.accent; col = colors.bg;
+                    } else if(r > 0) {
+                        // Blend mix
+                        let intensity = Math.min(1, r);
+                        bg = `rgba(0,255,157,${intensity})`;
+                    } else if(r < 0) {
+                        let intensity = Math.min(1, Math.abs(r));
+                        bg = `rgba(255,107,107,${intensity})`;
+                    } else {
+                        bg = '#ffffff';
+                    }
+
+                    cell.style.background = bg;
+                    cell.style.color = (Math.abs(r) > 0.6 && r !== 1) ? colors.bg : 'currentColor';
+                    if(r === 1 && i === j) cell.style.color = colors.bg;
+                    if(r !== 1) cell.style.color = '#fff';
+
+                    cell.style.padding = '10px 15px';
+                    cell.style.textAlign = 'center';
+                    cell.style.fontFamily = 'var(--font-mono)';
+                    cell.style.fontSize = '12px';
+                    cell.innerText = r.toFixed(2);
+                    if(r===1 && i===j) cell.innerText = '1.00';
+                    if(isNaN(r)) cell.innerText = 'N/A';
+                    
+                    container.appendChild(cell);
+                }
+            }
+
+            // Div score
+            const avgCorr = countOffDiag > 0 ? sumOffDiag / countOffDiag : 0;
+            // 100 = perfectly uncorrelated (0). 0 = perfectly correlated (1).
+            // Negative corr is good, we'll map [-1, 1] to [100, 0].
+            // So Score = (1 - avgCorr) / 2 * 100
+            const score = isNaN(avgCorr) ? 0 : Math.max(0, Math.min(100, ((1 - avgCorr) / 2) * 100));
+            document.getElementById('corr-score').innerText = isNaN(avgCorr) ? 'N/A' : score.toFixed(1);
+
+            const recBox = document.getElementById('corr-rec');
+            if(countOffDiag === 0) {
+                recBox.innerText = "Add more assets to evaluate.";
+                recBox.style.color = colors.textMuted;
+            } else if (score < 40) {
+                recBox.innerText = "Your portfolio has HIGH correlation risk. Consider assets with correlation below 0.3.";
+                recBox.style.color = colors.red;
+            } else if (score < 60) {
+                recBox.innerText = "Moderate diversification. Look for inversely correlated pairs to improve resilience.";
+                recBox.style.color = colors.amber;
+            } else {
+                recBox.innerText = "Excellent diversification! Your assets show strong non-correlated behavior.";
+                recBox.style.color = colors.green;
+            }
+        }
+        
+        // --- Probability Trainer Logic ---
+        let probTotalScore = 0;
+        let probRounds = 0;
+        let probCurrentScenario = null;
+
+        function initProbability() {
+            renderLeaderboard();
+            
+            document.getElementById('prob-start-btn').addEventListener('click', startProbTraining);
+            document.getElementById('prob-submit-btn').addEventListener('click', submitProbGuess);
+            document.getElementById('prob-next-btn').addEventListener('click', generateProbScenario);
+            document.getElementById('prob-end-btn').addEventListener('click', endProbTraining);
+
+            // Allow enter key to submit
+            document.getElementById('prob-guess').addEventListener('keypress', (e) => {
+                if(e.key === 'Enter' && !document.getElementById('prob-submit-btn').disabled) submitProbGuess();
+                if(e.key === 'Enter' && document.getElementById('prob-next-btn').style.display !== 'none') generateProbScenario();
+            });
+        }
+
+        function renderLeaderboard() {
+            const lb = JSON.parse(localStorage.getItem('ruinedge_prob_leaderboard') || '[]');
+            const container = document.getElementById('prob-leaderboard');
+            if(lb.length === 0) {
+                container.innerHTML = '<div style="color:var(--text-muted)">No scores yet.</div>';
+                return;
+            }
+            container.innerHTML = lb.map((s, i) => `
+                <div style="display:flex; justify-content:space-between; padding:4px 0;">
+                    <span style="color:var(--text-muted)">${i+1}. ${new Date(s.date).toLocaleDateString()}</span>
+                    <span style="color:var(--accent)">${s.score.toFixed(1)} (${s.rounds} rds)</span>
+                </div>
+            `).join('');
+        }
+
+        function startProbTraining() {
+            probTotalScore = 0;
+            probRounds = 0;
+            updateScoreboard();
+            document.getElementById('prob-start-btn').style.display = 'none';
+            document.getElementById('prob-end-btn').style.display = 'block';
+            document.getElementById('prob-guess').disabled = false;
+            generateProbScenario();
+        }
+
+        function endProbTraining() {
+            if(probRounds > 0) {
+                let currentScore = probTotalScore / probRounds;
+                const lb = JSON.parse(localStorage.getItem('ruinedge_prob_leaderboard') || '[]');
+                lb.push({ date: new Date().toISOString(), score: currentScore, rounds: probRounds });
+                lb.sort((a,b) => b.score - a.score);
+                localStorage.setItem('ruinedge_prob_leaderboard', JSON.stringify(lb.slice(0,5)));
+                renderLeaderboard();
+            }
+            
+            document.getElementById('prob-scenario-text').innerHTML = 'Training session ended. Press "Start Training" to try again.';
+            document.getElementById('prob-start-btn').style.display = 'block';
+            document.getElementById('prob-end-btn').style.display = 'none';
+            document.getElementById('prob-guess').disabled = true;
+            document.getElementById('prob-guess').value = '';
+            document.getElementById('prob-submit-btn').disabled = true;
+            document.getElementById('prob-next-btn').style.display = 'none';
+            document.getElementById('prob-result-box').style.display = 'none';
+        }
+
+        function updateScoreboard() {
+            let avg = probRounds === 0 ? 0 : probTotalScore / probRounds;
+            document.getElementById('prob-acc').innerText = avg.toFixed(1);
+            document.getElementById('prob-rounds').innerText = probRounds;
+        }
+
+        function generateProbScenario() {
+            document.getElementById('prob-result-box').style.display = 'none';
+            document.getElementById('prob-guess').value = '';
+            document.getElementById('prob-submit-btn').style.display = 'block';
+            document.getElementById('prob-submit-btn').disabled = false;
+            document.getElementById('prob-next-btn').style.display = 'none';
+            document.getElementById('prob-guess').focus();
+
+            // 10 Scenario Types
+            const types = [
+                // 1: streak
+                () => {
+                    const wr = Math.floor(Math.random()*40 + 30); // 30-70%
+                    const tr = Math.floor(Math.random()*50 + 20); // 20-70 trades
+                    const str = Math.floor(Math.random()*3 + 4); // 4-6 streak
+                    const text = `A strategy has a ${wr}% win rate. Over the next ${tr} trades, what is the probability (%) of seeing a losing streak of at least ${str} in a row?`;
+                    const calc = () => {
+                        let hits = 0;
+                        for(let i=0; i<10000; i++) {
+                            let streak = 0; let maxS = 0;
+                            for(let t=0; t<tr; t++) {
+                                if(Math.random() > wr/100) streak++; else streak=0;
+                                if(streak > maxS) maxS = streak;
+                            }
+                            if(maxS >= str) hits++;
+                        }
+                        return { val: (hits/100) , exp: `Calculated via 10,000 Monte Carlo sims.`, unit: '%' };
+                    };
+                    return { text, calc };
+                },
+                // 2: Drawdown prob
+                () => {
+                    const wr = Math.floor(Math.random()*20 + 40); // 40-60%
+                    const rr = 2; // Fixed R:R 2
+                    const tr = Math.floor(Math.random()*50 + 50); // 50-100 trades
+                    const target = Math.floor(Math.random()*5 + 5); // 5-10
+                    const text = `Strategy: ${wr}% WR, 2:1 R:R, Risk 1% per trade. Over ${tr} trades, what is the probability (%) of hitting a ${target}% drawdown at any point?`;
+                    const calc = () => {
+                        let hits = 0;
+                        for(let i=0; i<10000; i++) {
+                            let eq = 100; let peak = 100; let maxD = 0;
+                            for(let t=0; t<tr; t++) {
+                                if(Math.random() < wr/100) eq += 2; else eq -= 1;
+                                if(eq > peak) peak = eq;
+                                let dd = (peak - eq)/peak * 100;
+                                if(dd > maxD) maxD = dd;
+                            }
+                            if(maxD >= target) hits++;
+                        }
+                        return { val: (hits/100), exp: `Calculated via 10,000 Monte Carlo sims.`, unit: '%' };
+                    };
+                    return { text, calc };
+                },
+                // 3: Breakeven WR
+                () => {
+                    const rList = [1, 1.5, 2, 2.5, 3, 4, 5];
+                    const rr = rList[Math.floor(Math.random()*rList.length)];
+                    const text = `If your average winner is ${rr} times your average loser (${rr}:1 R:R), what exact win rate (%) is needed to break even?`;
+                    const calc = () => { return { val: (1/(1+rr)*100), exp: `Formula: 1 / (1 + Reward/Risk)`, unit: '%' }; };
+                    return { text, calc };
+                },
+                // 4: Math basic (back to back loss)
+                () => {
+                    const wr = Math.floor(Math.random()*50 + 30);
+                    const text = `With a ${wr}% win rate, what is the probability (%) of two independent trades both being losers?`;
+                    const calc = () => { let lr = 1-(wr/100); return { val: lr*lr*100, exp: `Formula: (1 - WinRate) ^ 2`, unit: '%' }; };
+                    return { text, calc };
+                },
+                // 5: Expected P&L
+                () => {
+                    const wr = Math.floor(Math.random()*30 + 40);
+                    const rr = Math.floor(Math.random()*3) + 1.5;
+                    const tr = 100;
+                    const text = `Strategy: ${wr}% WR, ${rr}:1 R:R. If you risk 1 base unit per trade, what is your expected net profit (in base units) after ${tr} trades?`;
+                    const calc = () => { let ev = (wr/100)*rr - (1-(wr/100))*1; return { val: ev*tr, exp: `Formula: Trades * [ (WR * Reward) - (LR * Risk) ]`, unit: ' units' }; };
+                    return { text, calc };
+                }
+            ];
+
+            let typeIdx = Math.floor(Math.random() * types.length);
+            probCurrentScenario = types[typeIdx]();
+            document.getElementById('prob-scenario-text').innerText = probCurrentScenario.text;
+        }
+
+        function submitProbGuess() {
+            const guessInput = document.getElementById('prob-guess').value;
+            if(guessInput === '') return;
+            const guess = parseFloat(guessInput);
+
+            const result = probCurrentScenario.calc();
+            const trueVal = result.val;
+            const err = Math.abs(guess - trueVal);
+            
+            // Score logic: 0 error = 100 pts. 
+            // Scale based on magnitude of answer. If answer is 50%, an error of 10% is worse than if answer is 500.
+            // Let's just use absolute error bounded max 50 points off perfectly.
+            // 100 - (error / maxScale * 100) -> min 0.
+            let maxErrTolerance = Math.max(20, trueVal * 0.5); // Allow 20 units absolute or 50% relative error to reach 0 score
+            let pts = Math.max(0, 100 * (1 - (err / maxErrTolerance)));
+
+            probTotalScore += pts;
+            probRounds++;
+            updateScoreboard();
+
+            document.getElementById('prob-true').innerText = trueVal.toFixed(2) + result.unit;
+            document.getElementById('prob-err').innerText = err.toFixed(2) + result.unit;
+            document.getElementById('prob-err').className = pts > 80 ? 'text-green' : (pts > 40 ? 'text-amber' : 'text-red');
+            document.getElementById('prob-pts').innerText = '+' + pts.toFixed(1);
+
+            document.getElementById('prob-explanation').innerText = result.exp;
+            
+            document.getElementById('prob-result-box').style.display = 'block';
+            document.getElementById('prob-submit-btn').style.display = 'none';
+            document.getElementById('prob-next-btn').style.display = 'block';
+            document.getElementById('prob-next-btn').focus();
+        }
+
+        // --- Psychology Score Logic ---
+        const psyQuestions = [
+            { text: "I stick strictly to my defined stop losses.", trait: "Execution", invert: false },
+            { text: "I wait patiently for my specific setups before entering.", trait: "Patience", invert: false },
+            { text: "I increase position size after a loss to make it back quickly.", trait: "Risk Mgmt", invert: true },
+            { text: "I feel anxious or revengeful after taking a stopped out loss.", trait: "Emotion", invert: true },
+            { text: "I faithfully follow my written trading rules every day.", trait: "Discipline", invert: false }
+        ];
+
+        let psyChartInstance = null;
+
+        function initPsychology() {
+            const container = document.getElementById('psy-questions');
+            psyQuestions.forEach((q, i) => {
+                container.innerHTML += `
+                    <div style="background:var(--bg-lighter); padding:10px 15px; border-radius:4px; border:1px solid var(--border);">
+                        <div style="margin-bottom:10px; font-size:13px;">${i+1}. ${q.text}</div>
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <span style="font-size:10px; color:var(--text-muted); font-weight:bold;">1</span>
+                            <input type="range" id="psy-q-${i}" min="1" max="10" value="5" style="flex:1;">
+                            <span style="font-size:10px; color:var(--text-muted); font-weight:bold;">10</span>
+                        </div>
+                    </div>
+                `;
+            });
+            // Initial render of empty chart
+            const ctx = document.getElementById('psy-chart').getContext('2d');
+            psyChartInstance = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: psyQuestions.map(q => q.trait),
+                    datasets: [{
+                        label: 'Score',
+                        data: [0,0,0,0,0],
+                        backgroundColor: 'rgba(0, 229, 255, 0.1)',
+                        borderColor: 'rgba(0, 229, 255, 0.3)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    scales: {
+                        r: { 
+                            min: 0, max: 100, 
+                            ticks: { display:false },
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            angleLines: { color: 'rgba(255,255,255,0.05)' },
+                            pointLabels: { color: colors.textMuted, font: { family: 'Space Mono', size: 10 } }
+                        }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        function runPsychology() {
+            let scores = [];
+            let sum = 0;
+            let worstScore = 100;
+            let worstTrait = "";
+
+            psyQuestions.forEach((q, i) => {
+                let val = parseInt(document.getElementById(`psy-q-${i}`).value);
+                let traitScore = q.invert ? (11 - val) : val;
+                traitScore = ((traitScore - 1) / 9) * 100; // scale 1-10 to 0-100
+                scores.push(traitScore);
+                sum += traitScore;
+                if(traitScore < worstScore) {
+                    worstScore = traitScore;
+                    worstTrait = q.trait;
+                }
+            });
+
+            let avg = sum / psyQuestions.length;
+            document.getElementById('psy-score').innerText = avg.toFixed(0);
+            
+            let color = colors.accent;
+            if(avg < 50) color = colors.red;
+            else if(avg < 75) color = colors.amber;
+            else color = colors.green;
+
+            document.getElementById('psy-score').style.color = color;
+
+            if(psyChartInstance) {
+                psyChartInstance.data.datasets[0].data = scores;
+                psyChartInstance.data.datasets[0].backgroundColor = color.replace(')', ', 0.2)').replace('rgb', 'rgba').replace('#00e5ff', 'rgba(0,229,255,0.2)').replace('#00ff9d', 'rgba(0,255,157,0.2)').replace('#ff6b6b','rgba(255,107,107,0.2)').replace('#f59e0b', 'rgba(245,158,11,0.2)');
+                psyChartInstance.data.datasets[0].borderColor = color;
+                psyChartInstance.data.datasets[0].pointBackgroundColor = color;
+                psyChartInstance.update();
+            }
+
+            let analysis = "";
+            if(avg >= 80) analysis = `<span style="color:var(--green)">Excellent psychological discipline.</span> You exhibit strong control and structured thinking. Maintenance of this edge is your primary goal.`;
+            else if(avg >= 60) analysis = `<span style="color:var(--amber)">Solid foundation</span>, but you have behavioral leaks under pressure. You need to identify triggers that cause deviation from your plan.`;
+            else analysis = `<span style="color:var(--red)">High risk of psychological errors.</span> Focus on building rigid mechanical rules to remove discretionary emotion from your process.`;
+
+            if(worstScore <= 60) {
+                analysis += `<br><br><span style="color:var(--red);">Greatest weakness: <b>${worstTrait}</b>.</span> `;
+                if(worstTrait === "Risk Mgmt") analysis += "You may be prone to revenge trading or Martingale sizing. Implement hard daily loss limits in your broker.";
+                if(worstTrait === "Emotion") analysis += "Losses impact your state of mind heavily. Consider taking mandatory breaks after consecutive stops.";
+                if(worstTrait === "Patience") analysis += "You struggle with FOMO. Try setting limit orders and walking away from the screens.";
+                if(worstTrait === "Execution") analysis += "You move stops or hesitate on entries. Consider automating your execution or trading smaller sizes until desensitized.";
+                if(worstTrait === "Discipline") analysis += "You lack consistency. Write a pre-trade checklist and grade your adherence to it every day.";
+            }
+
+            document.getElementById('psy-analysis').innerHTML = analysis;
+        }
+
+        // --- Trade Journal Logic ---
+        function initJournal() {
+            document.getElementById('tj-date').valueAsDate = new Date();
+            renderJTrades();
+        }
+        
+        window.saveJTrade = function() {
+            const trade = {
+                id: Date.now(),
+                date: document.getElementById('tj-date').value,
+                asset: document.getElementById('tj-asset').value || 'Unknown',
+                setup: document.getElementById('tj-setup').value || 'None',
+                result: document.getElementById('tj-result').value,
+                pnl: parseFloat(document.getElementById('tj-pnl').value) || 0,
+                mistakes: Array.from(document.querySelectorAll('input[name="tj-mistake"]:checked')).map(cb => cb.value),
+                notes: document.getElementById('tj-notes').value
+            };
+            const log = JSON.parse(localStorage.getItem('ruinedge_journal') || '[]');
+            log.unshift(trade);
+            localStorage.setItem('ruinedge_journal', JSON.stringify(log));
+            
+            document.getElementById('tj-pnl').value = '0';
+            document.getElementById('tj-notes').value = '';
+            document.querySelectorAll('input[name="tj-mistake"]').forEach(cb => cb.checked = false);
+            
+            renderJTrades();
+        }
+        
+        function renderJTrades() {
+            const log = JSON.parse(localStorage.getItem('ruinedge_journal') || '[]');
+            const tbody = document.getElementById('tj-table-body');
+            tbody.innerHTML = '';
+            
+            let wins=0, losses=0, totalPnl=0;
+            let mistakeCounts = {};
+
+            log.forEach((t) => {
+                if(t.result === 'Win') wins++;
+                if(t.result === 'Loss') losses++;
+                totalPnl += t.pnl;
+                t.mistakes.forEach(m => mistakeCounts[m] = (mistakeCounts[m]||0) + 1);
+
+                const tr = document.createElement('tr');
+                tr.style.borderBottom = '1px solid var(--border)';
+                let resColor = t.result === 'Win' ? colors.green : (t.result === 'Loss' ? colors.red : colors.textMuted);
+                
+                tr.innerHTML = `
+                    <td style="padding:10px; color:var(--text-muted);">${t.date}</td>
+                    <td style="padding:10px; font-weight:bold; color:var(--accent);">${t.asset}</td>
+                    <td style="padding:10px;">${t.setup}</td>
+                    <td style="padding:10px; color:${resColor}; font-weight:bold;">${t.result}</td>
+                    <td style="padding:10px; color:${t.pnl > 0 ? colors.green : (t.pnl < 0 ? colors.red : 'currentColor')};">${t.pnl > 0 ? '+'+t.pnl : t.pnl}</td>
+                    <td style="padding:10px; text-align:right;"><button style="padding:4px 8px; font-size:11px;" onclick="deleteJTrade(${t.id})">Del</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            if(log.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="padding:30px; text-align:center; color:var(--text-muted);">No trades logged yet. Fill out the form to add a trade.</td></tr>';
+            }
+
+            const wr = (wins + losses) > 0 ? (wins / (wins+losses)) * 100 : 0;
+            document.getElementById('tj-stat-wr').innerText = wr.toFixed(1) + '%';
+            
+            document.getElementById('tj-stat-pnl').innerText = (totalPnl > 0 ? '+$' : (totalPnl < 0 ? '-$' : '$')) + Math.abs(totalPnl).toFixed(2);
+            document.getElementById('tj-stat-pnl').style.color = totalPnl > 0 ? colors.green : (totalPnl < 0 ? colors.red : colors.textMain);
+
+            let topM = 'None'; let maxM = 0;
+            for(let m in mistakeCounts) { if(mistakeCounts[m] > maxM) { maxM = mistakeCounts[m]; topM = m; } }
+            document.getElementById('tj-stat-mistake').innerText = maxM > 0 ? topM : 'None';
+        }
+        
+        window.deleteJTrade = function(id) {
+            let log = JSON.parse(localStorage.getItem('ruinedge_journal') || '[]');
+            log = log.filter(t => t.id !== id);
+            localStorage.setItem('ruinedge_journal', JSON.stringify(log));
+            renderJTrades();
+        }
+        
+        window.clearJTrades = function() {
+            if(confirm("Are you sure you want to clear all journal entries? This cannot be undone.")) {
+                localStorage.removeItem('ruinedge_journal');
+                renderJTrades();
+            }
+        }
+
+        // --- Portfolio Tracker Logic ---
+        let ptChartInstance = null;
+        function initPortfolio() {
+            document.getElementById('pt-date').valueAsDate = new Date();
+            renderPortfolio();
+        }
+
+        window.savePEquity = function() {
+            const d = document.getElementById('pt-date').value;
+            const eq = parseFloat(document.getElementById('pt-equity').value);
+            if(!d || isNaN(eq) || eq <= 0) return;
+
+            let log = JSON.parse(localStorage.getItem('ruinedge_portfolio') || '[]');
+            // Check if date exists, if so update
+            let existingIndex = log.findIndex(x => x.d === d);
+            if(existingIndex >= 0) {
+                log[existingIndex].e = eq;
+            } else {
+                log.push({ d: d, e: eq, ts: new Date(d).getTime() });
+            }
+            
+            log.sort((a,b) => a.ts - b.ts);
+            localStorage.setItem('ruinedge_portfolio', JSON.stringify(log));
+
+            document.getElementById('pt-equity').value = '';
+            renderPortfolio();
+        }
+
+        window.deletePLog = function(ts) {
+            let log = JSON.parse(localStorage.getItem('ruinedge_portfolio') || '[]');
+            log = log.filter(x => x.ts !== ts);
+            localStorage.setItem('ruinedge_portfolio', JSON.stringify(log));
+            renderPortfolio();
+        }
+
+        window.clearPEquity = function() {
+            if(confirm("Are you sure you want to clear all portfolio data? This cannot be undone.")) {
+                localStorage.removeItem('ruinedge_portfolio');
+                renderPortfolio();
+            }
+        }
+
+        function renderPortfolio() {
+            const log = JSON.parse(localStorage.getItem('ruinedge_portfolio') || '[]');
+            
+            // Draw History
+            const hCont = document.getElementById('pt-history');
+            if(log.length === 0) {
+                hCont.innerHTML = '<div style="padding:15px; color:var(--text-muted); text-align:center;">No data logged. Add equity to track progress.</div>';
+            } else {
+                let html = '';
+                [...log].reverse().forEach(x => {
+                    html += `
+                        <div style="display:flex; justify-content:space-between; padding:10px 12px; border-bottom:1px solid var(--border);">
+                            <span style="color:var(--text-muted);">${x.d}</span>
+                            <span style="color:var(--accent); font-weight:bold; font-family:var(--font-mono);">$${x.e.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</span>
+                            <button style="padding:2px 6px; font-size:10px;" onclick="deletePLog(${x.ts})">Del</button>
+                        </div>
+                    `;
+                });
+                hCont.innerHTML = html;
+            }
+
+            // Calc Stats
+            if(log.length < 2) {
+                document.getElementById('pt-stat-ret').innerText = '--%';
+                document.getElementById('pt-stat-ret').style.color = colors.accent;
+                document.getElementById('pt-stat-cdd').innerText = '--%';
+                document.getElementById('pt-stat-mdd').innerText = '--%';
+                document.getElementById('pt-stat-sharpe').innerText = '--';
+            } else {
+                let maxEq = 0;
+                let maxDd = 0;
+                let cDd = 0;
+                let rets = [];
+                
+                for(let i=0; i<log.length; i++) {
+                    let e = log[i].e;
+                    if(e > maxEq) maxEq = e;
+                    let dd = (maxEq - e) / maxEq * 100;
+                    if(dd > maxDd) maxDd = dd;
+                    if(i === log.length-1) cDd = dd;
+
+                    if(i > 0) {
+                        let prev = log[i-1].e;
+                        rets.push((e - prev) / prev);
+                    }
+                }
+
+                const initial = log[0].e;
+                const current = log[log.length-1].e;
+                const totRet = (current - initial) / initial * 100;
+
+                // Approx Sharpe (assume 0 risk free, annualized assuming daily inputs but just using approx 252 mult)
+                let meanRet = rets.reduce((a,b)=>a+b,0) / rets.length;
+                let variance = rets.reduce((a,b)=>a + Math.pow(b - meanRet, 2), 0) / rets.length;
+                let stdDev = Math.sqrt(variance);
+                let sharpe = stdDev > 0 ? (meanRet / stdDev) * Math.sqrt(252) : 0; 
+
+                document.getElementById('pt-stat-ret').innerText = (totRet > 0 ? '+' : '') + totRet.toFixed(1) + '%';
+                document.getElementById('pt-stat-ret').style.color = totRet >= 0 ? colors.green : colors.red;
+
+                document.getElementById('pt-stat-cdd').innerText = cDd.toFixed(1) + '%';
+                document.getElementById('pt-stat-mdd').innerText = maxDd.toFixed(1) + '%';
+                document.getElementById('pt-stat-sharpe').innerText = log.length >= 5 ? sharpe.toFixed(2) : 'N/A';
+            }
+
+            // Sync global sparkline
+            if(typeof updateSparkline === 'function') {
+                updateSparkline();
+            }
+
+            // Chart
+            const ctx = document.getElementById('pt-chart').getContext('2d');
+            if(ptChartInstance) ptChartInstance.destroy();
+
+            ptChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: log.map(x => x.d),
+                    datasets: [{
+                        label: 'Gross Equity',
+                        data: log.map(x => x.e),
+                        borderColor: colors.accent,
+                        backgroundColor: 'rgba(0, 229, 255, 0.1)',
+                        borderWidth: 2,
+                        pointRadius: log.length < 20 ? 4 : (log.length < 50 ? 2 : 0),
+                        pointBackgroundColor: colors.bg,
+                        pointBorderColor: colors.accent,
+                        fill: true,
+                        tension: 0
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display:false } },
+                    scales: {
+                        x: { ticks: { color: colors.textMuted, maxTicksLimit:10 }, grid: { display:false } },
+                        y: { ticks: { color: colors.textMuted, callback: (val) => '$'+val.toLocaleString() }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                    },
+                    interaction: { intersect: false, mode: 'index' }
+                }
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => { 
+            initPositionSizing();
+            initCorrelation();
+            initProbability();
+            initPsychology();
+            initJournal();
+            initPortfolio();
+            setTimeout(runPosSize, 400); 
+            setTimeout(runRR, 500); 
+            setTimeout(runCorrelation, 600);
+        });
+
+
+        function initBacktester() {
+            document.getElementById('bt-run-btn').addEventListener('click', runBacktester);
+        }
+
+        function runBacktester() {
+            const assetIdx = parseInt(document.getElementById('bt-asset').value);
+            const prices = SYNTH_ASSETS[assetIdx];
+            
+            const cond1 = document.getElementById('bt-entry-1').value;
+            const cond2 = document.getElementById('bt-entry-2').value;
+            const tp = parseFloat(document.getElementById('bt-tp').value)/100;
+            const sl = parseFloat(document.getElementById('bt-sl').value)/100;
+            const trail = parseFloat(document.getElementById('bt-trail').value)/100;
+
+            const sma50 = calcMA(prices, 50);
+            const rsi14 = calcRSI(prices, 14);
+            
+            // Helper to evaluate conditions
+            function evalCond(cond, i) {
+                if(cond === 'none') return true;
+                if(cond === 'ma_cross_up') return sma50[i] && prices[i] > sma50[i];
+                if(cond === 'ma_cross_down') return sma50[i] && prices[i] < sma50[i];
+                if(cond === 'rsi_cross_up') return rsi14[i] && rsi14[i] > 50;
+                if(cond === 'rsi_cross_down') return rsi14[i] && rsi14[i] < 50;
+                if(cond === 'new_high') {
+                    if(i < 20) return false;
+                    let hh = Math.max(...prices.slice(i-20, i));
+                    return prices[i] > hh;
+                }
+                if(cond === 'new_low') {
+                    if(i < 20) return false;
+                    let ll = Math.min(...prices.slice(i-20, i));
+                    return prices[i] < ll;
+                }
+                return false;
+            }
+
+            let inTrade = false;
+            let entryPrice = 0;
+            let entryDay = 0;
+            let highestSinceEntry = 0;
+            
+            let trades = [];
+            let equityCurve = [10000];
+            let drawdowns = [0];
+            let peakEquity = 10000;
+            let capital = 10000;
+
+            for(let i=1; i<DAYS; i++) {
+                let eq = capital;
+                if(inTrade) {
+                    // Update unrealized eq
+                    eq = capital * (prices[i] / entryPrice);
+                }
+                equityCurve.push(eq);
+                if(eq > peakEquity) peakEquity = eq;
+                drawdowns.push(((peakEquity - eq) / peakEquity) * -100);
+
+                if(!inTrade) {
+                    if(evalCond(cond1, i) && evalCond(cond2, i)) {
+                        inTrade = true;
+                        entryPrice = prices[i];
+                        entryDay = i;
+                        highestSinceEntry = entryPrice;
+                    }
+                } else {
+                    if(prices[i] > highestSinceEntry) highestSinceEntry = prices[i];
+
+                    let pnlPct = (prices[i] - entryPrice) / entryPrice;
+                    let hitTp = tp > 0 && pnlPct >= tp;
+                    let hitSl = sl > 0 && pnlPct <= -sl;
+                    let hitTrail = trail > 0 && ((highestSinceEntry - prices[i])/highestSinceEntry >= trail);
+                    
+                    if(hitTp || hitSl || hitTrail) {
+                        inTrade = false;
+                        let exitReason = hitTp ? 'TP' : hitSl ? 'SL' : 'TRAIL';
+                        // Execute exit
+                        capital = capital * (prices[i] / entryPrice);
+                        trades.push({
+                            entry: entryDay,
+                            exit: i,
+                            type: exitReason,
+                            pnlPct: pnlPct * 100,
+                            hold: i - entryDay
+                        });
+                    }
+                }
+            }
+
+            // Calculations
+            let totalRet = ((capital - 10000) / 10000) * 100;
+            let winTrades = trades.filter(t => t.pnlPct > 0);
+            let lossTrades = trades.filter(t => t.pnlPct <= 0);
+            let winRate = trades.length > 0 ? (winTrades.length / trades.length) * 100 : 0;
+            let maxDd = Math.abs(Math.min(...drawdowns));
+            let grossProf = winTrades.reduce((s,t) => s + t.pnlPct, 0);
+            let grossLoss = Math.abs(lossTrades.reduce((s,t) => s + t.pnlPct, 0));
+            let profitFactor = grossLoss === 0 ? (grossProf > 0 ? 99.9 : 0) : grossProf/grossLoss;
+
+            // Update DOM
+            document.getElementById('bt-stat-ret').innerText = totalRet.toFixed(2) + '%';
+            document.getElementById('bt-stat-ret').className = totalRet > 0 ? 'text-green' : 'text-red';
+            document.getElementById('bt-stat-win').innerText = winRate.toFixed(1) + '%';
+            document.getElementById('bt-stat-trades').innerText = trades.length;
+            document.getElementById('bt-stat-dd').innerText = maxDd.toFixed(2) + '%';
+            document.getElementById('bt-stat-pf').innerText = profitFactor.toFixed(2);
+
+            // Table
+            let tbody = document.getElementById('bt-trade-log');
+            let rowsHtml = '';
+            // latest first
+            trades.slice().reverse().forEach(t => {
+                let col = t.pnlPct > 0 ? colors.green : colors.red;
+                rowsHtml += `<tr>
+                    <td style="text-align:center;">${t.entry}</td>
+                    <td style="text-align:center;">${t.exit}</td>
+                    <td style="text-align:center; color:var(--text-muted)">${t.type}</td>
+                    <td style="color:${col}">${t.pnlPct.toFixed(2)}%</td>
+                    <td>${t.hold}</td>
+                </tr>`;
+            });
+            if(trades.length === 0) rowsHtml = `<tr><td colspan="5" style="text-align:center; padding: 10px;">No trades taken.</td></tr>`;
+            tbody.innerHTML = rowsHtml;
+
+            // Draw Charts
+            let labels = Array.from({length: DAYS}, (_, i) => i);
+            
+            // Buy & Hold curve
+            let bhBase = 10000;
+            let bhCurve = prices.map(p => bhBase * (p / prices[0]));
+
+            if(btChartInstance) btChartInstance.destroy();
+            const ctxBt = document.getElementById('bt-chart').getContext('2d');
+            btChartInstance = new Chart(ctxBt, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: 'Strategy Equity',
+                            data: equityCurve,
+                            borderColor: colors.accent,
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            tension: 0.1
+                        },
+                        {
+                            label: 'Buy & Hold',
+                            data: bhCurve,
+                            borderColor: colors.textMuted,
+                            borderWidth: 1,
+                            borderDash: [5, 5],
+                            pointRadius: 0,
+                            tension: 0.1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: true, position: 'top', labels: { color: colors.textMuted, boxWidth: 10 } } },
+                    scales: {
+                        x: { display: false },
+                        y: { title: { display: true, text: 'Equity ($)', color: colors.textMuted } }
+                    },
+                    animation: { duration: 400 }
+                }
+            });
+
+            if(btDdChartInstance) btDdChartInstance.destroy();
+            const ctxDd = document.getElementById('bt-dd-chart').getContext('2d');
+            btDdChartInstance = new Chart(ctxDd, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Drawdown %',
+                        data: drawdowns,
+                        borderColor: colors.red,
+                        backgroundColor: 'rgba(255, 107, 107, 0.2)',
+                        borderWidth: 1,
+                        fill: true,
+                        pointRadius: 0,
+                        tension: 0.1
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { display: false },
+                        y: { 
+                            title: { display: true, text: 'DD %', color: colors.textMuted },
+                            max: 0
+                        }
+                    },
+                    animation: { duration: 400 }
+                }
+            });
+        }
+
+
+        // --- Monte Carlo Simulator Logic ---
+        let mcChartInstance = null;
+        let mcHistInstance = null;
+        let mainSparklineChart = null;
+
+        function initMonteCarlo() {
+            document.getElementById('mc-run-btn').addEventListener('click', runMonteCarlo);
+            // Run default once
+            setTimeout(runMonteCarlo, 200);
+        }
+
+        function runMonteCarlo() {
+            const capital = parseFloat(document.getElementById('mc-capital').value);
+            const riskPct = parseFloat(document.getElementById('mc-risk').value) / 100;
+            const winRate = parseFloat(document.getElementById('mc-win').value) / 100;
+            const rr = parseFloat(document.getElementById('mc-rr').value);
+            const trades = parseInt(document.getElementById('mc-trades').value);
+            const sims = parseInt(document.getElementById('mc-sims').value);
+            const ruinPct = parseFloat(document.getElementById('mc-ruin').value) / 100;
+            const comm = parseFloat(document.getElementById('mc-comm').value);
+
+            const ruinLevel = capital * (1 - ruinPct);
+            let ruinedCount = 0;
+            let finalEquities = [];
+            let allPaths = [];
+            let sumMaxDd = 0;
+
+            const baseRiskDollar = capital * riskPct;
+
+            for(let i=0; i<sims; i++) {
+                let eq = capital;
+                let path = [eq];
+                let isRuined = false;
+                let peak = eq;
+                let maxDd = 0;
+
+                for(let t=0; t<trades; t++) {
+                    if (eq <= ruinLevel) {
+                        isRuined = true;
+                        // carry flat equity till end for charting
+                        path.push(eq);
+                        continue;
+                    }
+
+                    // For fixed risk based on starting capital (simple model):
+                    // To do compounding, we can do: riskDollar = eq * riskPct
+                    // Let's use compounding:
+                    const riskDollar = eq * riskPct;
+                    
+                    if(Math.random() < winRate) {
+                        eq += (riskDollar * rr) - comm;
+                    } else {
+                        eq -= riskDollar - comm;
+                    }
+
+                    if(eq > peak) peak = eq;
+                    const dd = (peak - eq) / peak;
+                    if(dd > maxDd) maxDd = dd;
+
+                    path.push(eq);
+                }
+
+                if(isRuined) ruinedCount++;
+                finalEquities.push(eq);
+                allPaths.push({ ruined: isRuined, path: path, maxDd, finalEq: eq });
+                sumMaxDd += maxDd;
+            }
+
+            // Calculations
+            finalEquities.sort((a,b) => a-b);
+            const ruinRisk = (ruinedCount / sims) * 100;
+            const medianEq = finalEquities[Math.floor(sims/2)];
+            const meanEq = finalEquities.reduce((a,b)=>a+b, 0) / sims;
+            const avgMaxDd = (sumMaxDd / sims) * 100;
+            const p10 = finalEquities[Math.floor(sims * 0.1)];
+            const p90 = finalEquities[Math.floor(sims * 0.9)];
+
+            // Update UI Stats
+            document.getElementById('mc-stat-ruin').innerText = ruinRisk.toFixed(1) + '%';
+            document.getElementById('mc-stat-ruin').className = ruinRisk > 10 ? 'text-red' : 'text-green';
+            document.getElementById('mc-stat-med').innerText = formatMoney(medianEq);
+            document.getElementById('mc-stat-mean').innerText = formatMoney(meanEq);
+            document.getElementById('mc-stat-dd').innerText = avgMaxDd.toFixed(1) + '%';
+
+            // Select paths to draw: max 20 random normal paths + ruin threshold
+            // to not lag the browser. 
+            // Better: exact median, p10, p90, and a few rand.
+            let renderPaths = [];
+            
+            // Add reference line for ruin
+            const ruinDataset = {
+                label: 'Ruin Threshold',
+                data: Array(trades+1).fill(ruinLevel),
+                borderColor: colors.red,
+                borderWidth: 1.5,
+                borderDash: [5, 5],
+                pointRadius: 0,
+                fill: false
+            };
+
+            // Grab up to 15 paths
+            for(let i=0; i<Math.min(15, allPaths.length); i++) {
+                let p = allPaths[Math.floor(Math.random()*allPaths.length)];
+                renderPaths.push({
+                    label: `Sim ${i+1}`,
+                    data: p.path,
+                    borderColor: p.ruined ? 'rgba(255,107,107,0.3)' : 'rgba(0,229,255,0.15)',
+                    borderWidth: 1,
+                    pointRadius: 0,
+                    tension: 0
+                });
+            }
+
+            // Populate sample trace log from a non-ruined path if possible
+            const sampleP = allPaths.find(p => !p.ruined) || allPaths[0];
+            const tbody = document.getElementById('mc-sample-log');
+            let rowsHtml = '';
+            let sPeak = capital;
+            for(let t=1; t<=Math.min(100, trades); t++) {
+                let prev = sampleP.path[t-1];
+                let curr = sampleP.path[t];
+                let change = curr - prev;
+                if(curr > sPeak) sPeak = curr;
+                let sDd = ((sPeak - curr) / sPeak) * 100;
+                
+                let resStr = change > 0 ? 'WIN' : 'LOSS';
+                let col = change > 0 ? colors.green : colors.red;
+                if(curr <= ruinLevel) resStr = 'RUIN';
+                
+                rowsHtml += `<tr>
+                    <td style="text-align:center;">${t}</td>
+                    <td style="text-align:center; color:${col}">${resStr}</td>
+                    <td>${formatMoney(curr)}</td>
+                    <td>${sDd.toFixed(1)}%</td>
+                </tr>`;
+            }
+            tbody.innerHTML = rowsHtml;
+
+            // Draw Charts
+            const labels = Array.from({length: trades+1}, (_, i) => i);
+            let datasets = [ruinDataset, ...renderPaths];
+
+            if(mcChartInstance) mcChartInstance.destroy();
+            const ctxMc = document.getElementById('mc-chart').getContext('2d');
+            mcChartInstance = new Chart(ctxMc, {
+                type: 'line',
+                data: { labels, datasets },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { title: { display: true, text: 'Trade Number', color: colors.textMuted } },
+                        y: { type: 'logarithmic', title: { display: true, text: 'Equity (Log Scale)', color: colors.textMuted } }
+                    },
+                    animation: { duration: 400 }
+                }
+            });
+
+            // Histogram
+            let buckets = { '<50%':0, '50-100%':0, '1-2x':0, '2-5x':0, '>5x':0 };
+            finalEquities.forEach(eq => {
+                if(eq < capital*0.5) buckets['<50%']++;
+                else if(eq < capital) buckets['50-100%']++;
+                else if(eq < capital*2) buckets['1-2x']++;
+                else if(eq < capital*5) buckets['2-5x']++;
+                else buckets['>5x']++;
+            });
+            
+            if(mcHistInstance) mcHistInstance.destroy();
+            const ctxHist = document.getElementById('mc-hist').getContext('2d');
+            mcHistInstance = new Chart(ctxHist, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(buckets),
+                    datasets: [{
+                        data: Object.values(buckets),
+                        backgroundColor: [colors.red, 'rgba(255,107,107,0.5)', 'rgba(0,255,157,0.5)', colors.green, colors.accent],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { x: { grid: { display: false } }, y: { display: false } }
+                }
+            });
+        }
+
+        // Setup dynamic Sparkline
+        let sparklineChart = null;
+        function updateSparkline() {
+            const ctx = document.getElementById('top-sparkline').getContext('2d');
+            const log = JSON.parse(localStorage.getItem('ruinedge_portfolio') || '[]');
+            let data = [100, 102, 101, 103, 105, 104, 106, 108, 107, 109];
+            let color = colors.green;
+            let labels = ['1','2','3','4','5','6','7','8','9','10'];
+            
+            if(log.length > 1) {
+                let viewLog = log.slice(-20);
+                data = viewLog.map(x => x.e);
+                labels = viewLog.map(x => x.d);
+                if(data[data.length-1] < data[0]) color = colors.red;
+            }
+
+            if(sparklineChart) sparklineChart.destroy();
+            sparklineChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        borderColor: color,
+                        borderWidth: 1.5,
+                        pointRadius: 0,
+                        tension: 0
+                    }]
+                },
+                options: {
+                    responsive: false, maintainAspectRatio: true,
+                    plugins: { legend: { display:false }, tooltip: { enabled:false } },
+                    scales: { 
+                        x: { display:false }, 
+                        y: { display:false, min: Math.min(...data)*0.98, max: Math.max(...data)*1.02 } 
+                    },
+                    layout: { padding: 0 },
+                    animation: { duration: 400 }
+                }
+            });
+        }
+        updateSparkline();
+
+        // Navigation Logic
+        function initNavigation() {
+            const links = document.querySelectorAll('.nav-link');
+            const sections = document.querySelectorAll('.tool-section');
+            const activeToolName = document.getElementById('active-tool-name');
+
+            function switchTool(targetId, targetName) {
+                // Update nav
+                links.forEach(l => l.classList.remove('active'));
+                const activeLink = document.querySelector(`.nav-link[data-target="${targetId}"]`);
+                if(activeLink) activeLink.classList.add('active');
+
+                // Update sections
+                sections.forEach(s => s.classList.remove('active'));
+                const targetSection = document.getElementById(`tool-${targetId}`);
+                if(targetSection) targetSection.classList.add('active');
+
+                activeToolName.innerText = targetName;
+            }
+
+            links.forEach(link => {
+                link.addEventListener('click', () => {
+                    const target = link.dataset.target;
+                    const name = link.textContent.trim();
+                    switchTool(target, name);
+                });
+            });
+
+            // Keyboard Shortcuts
+            window.addEventListener('keydown', (e) => {
+                // Ignore if inside an input
+                if(e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+                
+                const shortcuts = {
+                    '1': 'monte-carlo', '2': 'backtester', '3': 'kelly', 
+                    '4': 'position', '5': 'risk-reward', '6': 'correlation', 
+                    '7': 'probability', '8': 'psychology', '9': 'journal', '0': 'portfolio'
+                };
+
+                if(shortcuts[e.key]) {
+                    const target = shortcuts[e.key];
+                    const link = document.querySelector(`.nav-link[data-target="${target}"]`);
+                    if(link) {
+                        const name = link.textContent.trim();
+                        switchTool(target, name);
+                    }
+                }
+            });
+        }
+
+        // Live Clock
+        function initClock() {
+            const timeEl = document.getElementById('live-time');
+            setInterval(() => {
+                const now = new Date();
+                timeEl.innerText = now.toLocaleTimeString('en-US', { hour12: false });
+            }, 1000);
+        }
+
+        // Global Chart Defaults
+        function initChartDefaults() {
+            Chart.defaults.color = colors.textMuted;
+            Chart.defaults.font.family = "'Space Mono', monospace";
+            
+            // Shared grid styling (dark theme, faint cyan)
+            Chart.defaults.scale.grid.color = 'rgba(0, 229, 255, 0.05)';
+            Chart.defaults.scale.border.color = colors.border;
+            
+            Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(18, 24, 32, 0.9)';
+            Chart.defaults.plugins.tooltip.titleColor = colors.textMain;
+            Chart.defaults.plugins.tooltip.bodyColor = colors.textMain;
+            Chart.defaults.plugins.tooltip.borderColor = colors.border;
+            Chart.defaults.plugins.tooltip.borderWidth = 1;
+            Chart.defaults.plugins.tooltip.padding = 10;
+        }
+
+        // Sparkline Placeholder removed - using dynamic updateSparkline instead
+
+        // --- Utility Functions ---
+        function formatMoney(amount) {
+            return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+        }
+        function formatPercent(val) {
+            return (val).toFixed(2) + '%';
+        }
+    </script>
+</body>
+</html>
